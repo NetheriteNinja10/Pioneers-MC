@@ -120,7 +120,8 @@ func TestResolveLibraries(t *testing.T) {
 	l := v.ResolveLibraries(Env{OS: "linux", Arch: "x86_64"}, "/lib", "https://libs.example/")
 	var names []string
 	for _, c := range l.Classpath {
-		names = append(names, filepath.ToSlash(strings.TrimPrefix(c, "/lib/")))
+		rel, _ := filepath.Rel(filepath.FromSlash("/lib"), c)
+		names = append(names, filepath.ToSlash(rel))
 	}
 	// child:2 wins over child:1 (first wins), linux natives only, old-style natives not on classpath.
 	want := []string{"x/child/2/child-2.jar", "p/linux.jar"}
