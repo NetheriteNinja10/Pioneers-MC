@@ -32,7 +32,7 @@ Usage: pioneers-mc [--home DIR] <command> [options]
                                  install the launcher (shows the EULA)
   uninstall [--dir D] [--purge]  remove the launcher
   list                           list instances
-  create <name> --mc VER [--loader fabric|forge|neoforge] [--loader-version V] [--memory MB]
+  create <name> --mc VER [--loader fabric|forge|neoforge] [--loader-version V] [--memory MB] [--no-client]
   launch <instance>              install what is missing and start the game
   prepare <instance>             download everything without starting the game
   delete <instance>              delete an instance
@@ -165,17 +165,19 @@ func run(home, cmd string, args []string) error {
 
 	case "create":
 		if len(args) == 0 || strings.HasPrefix(args[0], "-") {
-			return errors.New("usage: create <name> --mc VERSION [--loader L] [--loader-version V] [--memory MB]")
+			return errors.New("usage: create <name> --mc VERSION [--loader L] [--loader-version V] [--memory MB] [--no-client]")
 		}
 		name := args[0]
 		mcv := fs.String("mc", "", "Minecraft version")
 		ld := fs.String("loader", "", "fabric, forge or neoforge")
 		lv := fs.String("loader-version", "", "loader build (default: recommended)")
 		mem := fs.Int("memory", 0, "max memory in MB")
+		noClient := fs.Bool("no-client", false, "do not install the Pioneers client (coloured lighting mods)")
 		if err := fs.Parse(args[1:]); err != nil {
 			return fail(err)
 		}
-		in := &instance.Instance{Name: name, MCVersion: *mcv, Loader: *ld, LoaderVersion: *lv, MemoryMB: *mem}
+		useClient := !*noClient
+		in := &instance.Instance{Name: name, MCVersion: *mcv, Loader: *ld, LoaderVersion: *lv, MemoryMB: *mem, Client: &useClient}
 		if err := l.NewInstance(ctx, in); err != nil {
 			return err
 		}

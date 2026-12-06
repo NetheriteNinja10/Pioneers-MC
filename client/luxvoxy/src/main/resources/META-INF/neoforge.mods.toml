@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "luxvoxy"
+version = "${mod_version}"
+displayName = "Pioneers Coloured Light"
+description = "Coloured block, entity and glass light for Luxium, with an editor."
+authors = "Pioneers SMP"
+
+[[mixins]]
+config = "luxvoxy.mixins.json"
+
+[[dependencies.luxvoxy]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+side = "CLIENT"
+
+[[dependencies.luxvoxy]]
+modId = "luxium"
+type = "required"
+versionRange = "[2.8.6-pre-alpha]"
+ordering = "AFTER"
+side = "CLIENT"

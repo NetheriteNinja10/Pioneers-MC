@@ -297,6 +297,7 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 		Username *string `json:"username"`
 		Width    *int    `json:"width"`
 		Height   *int    `json:"height"`
+		Client   *bool   `json:"client"`
 	}
 	if err := decode(r, &req); err != nil {
 		fail(w, 400, err)
@@ -310,6 +311,9 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.JVMArgs != nil {
 		in.JVMArgs = *req.JVMArgs
+	}
+	if req.Client != nil {
+		in.Client = req.Client
 	}
 	if req.JavaPath != nil {
 		if p := strings.TrimSpace(*req.JavaPath); p != "" {

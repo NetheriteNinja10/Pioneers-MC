@@ -25,6 +25,21 @@ launcher does not offer it. Availability is queried live from each loader's
 servers, so new builds show up without a launcher update. Any other version in
 Mojang's manifest can be chosen with "Show all versions" but is untested.
 
+## Pioneers client
+
+New instances have **Use the Pioneers client** ticked by default (`create --no-client` or the checkbox to turn it
+off; it can be changed later in the instance settings). It adds coloured lighting to Luxium. Right now it exists for
+**NeoForge 1.21.1** only: Sodium (downloaded and hash-checked), the `luxvoxy` mod from `client/luxvoxy` (a release
+asset), and Luxium. Other versions and loaders accept the option but install nothing until a build exists.
+
+Luxium is by Vinlanx under a licence that forbids hosting or redistributing it, so the launcher never fetches it.
+Download it from its [official page](https://www.curseforge.com/minecraft/mc-mods/luxium) and put the jar in
+`<data folder>/client/`; it is copied into each instance on the next launch. Without it the coloured lighting mod is
+left out so the game still starts.
+
+Maintainer: `client/luxvoxy` builds with `gradlew build` after you place your own `libs/luxium.jar`. Attach the jar
+to a release named `client-1` and keep its SHA-1 in `internal/client/client.go` in step.
+
 ## Install
 
 Download the file for your system from the [Releases page](../../releases/latest)

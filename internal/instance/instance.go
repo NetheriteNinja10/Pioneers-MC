@@ -31,6 +31,7 @@ type Instance struct {
 	Username      string    `json:"username,omitempty"` // per-instance override
 	Width         int       `json:"width,omitempty"`
 	Height        int       `json:"height,omitempty"`
+	Client        *bool     `json:"client,omitempty"` // Pioneers client (coloured lighting mods); nil = off for older instances
 	Created       time.Time `json:"created"`
 	LastPlayed    time.Time `json:"lastPlayed,omitempty"`
 }
@@ -127,6 +128,9 @@ func (s *Store) Save(in *Instance) error {
 	}
 	return core.WriteJSON(filepath.Join(s.path(in.ID), "instance.json"), in)
 }
+
+// UseClient reports whether the Pioneers client is enabled for the instance.
+func (in *Instance) UseClient() bool { return in.Client != nil && *in.Client }
 
 func (in *Instance) Validate() error {
 	in.Name = strings.TrimSpace(in.Name)

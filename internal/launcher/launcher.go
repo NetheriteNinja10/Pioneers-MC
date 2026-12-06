@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"pioneers-mc/internal/client"
 	"pioneers-mc/internal/core"
 	"pioneers-mc/internal/dl"
 	"pioneers-mc/internal/instance"
@@ -138,6 +139,10 @@ func (l *Launcher) NewInstance(ctx context.Context, in *instance.Instance) error
 	cfg := l.Config()
 	if in.MemoryMB == 0 {
 		in.MemoryMB = cfg.DefaultMemoryMB
+	}
+	if in.Client == nil { // on unless the caller says otherwise
+		on := true
+		in.Client = &on
 	}
 	if err := in.Validate(); err != nil {
 		return err
@@ -271,6 +276,15 @@ func (l *Launcher) Prepare(ctx context.Context, in *instance.Instance, rep task.
 			return nil, err
 		}
 		versionID = id
+	}
+	// 3b. Pioneers client mods (or removal of them when switched off).
+	if in.UseClient() {
+		rep.Stage("Installing Pioneers client")
+		if err := client.Install(ctx, l.HTTP, filepath.Join(l.Dirs.Root, "client"), gameDir, in.MCVersion, in.Loader, rep); err != nil {
+			return nil, err
+		}
+	} else if err := client.Remove(gameDir); err != nil {
+		return nil, err
 	}
 	if in.VersionID != versionID {
 		in.VersionID = versionID

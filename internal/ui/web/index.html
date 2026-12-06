@@ -107,6 +107,7 @@ small{color:var(--dim)}
       <div><label>Window width (0 = default)</label><input id="sW" type="number" min="0"></div>
       <div><label>Window height</label><input id="sH" type="number" min="0"></div>
     </div>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sClient" style="width:auto"> Use the Pioneers client (coloured lighting)</label>
     <label>Extra JVM arguments</label><input id="sJvm" placeholder="-XX:+UseG1GC">
     <label>Java executable (blank = download the right Java automatically)</label><input id="sJava" placeholder="auto">
     <div class="actions">
@@ -128,6 +129,8 @@ small{color:var(--dim)}
   <div class="seg" id="cLoader"></div>
   <div id="cLoaderVer" style="display:none"><label>Loader version</label><select id="cLv"></select></div>
   <div id="cNote" class="meta" style="margin-top:6px"></div>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="cClient" checked style="width:auto"> Use the Pioneers client (coloured lighting)</label>
+  <div id="cClientNote" class="meta"></div>
   <label>Max memory (MB)</label><input id="cMem" type="number" min="256" step="256">
   <div class="foot"><button id="cCancel">Cancel</button><button class="primary" id="cOk">Create</button></div>
 </div></div>
@@ -202,7 +205,7 @@ function openDrawer(id, taskId, keepTab){
   sel = id; const i = cur(); if(!i) return;
   $('#drawer').classList.add('open');
   $('#dName').textContent = i.name;
-  $('#sName').value=i.name; $('#sMem').value=i.memoryMB; $('#sUser').value=i.username||''; $('#sW').value=i.width||0; $('#sH').value=i.height||0; $('#sJvm').value=i.jvmArgs||''; $('#sJava').value=i.javaPath||'';
+  $('#sName').value=i.name; $('#sMem').value=i.memoryMB; $('#sUser').value=i.username||''; $('#sW').value=i.width||0; $('#sH').value=i.height||0; $('#sJvm').value=i.jvmArgs||''; $('#sClient').checked=!!i.client; $('#sJava').value=i.javaPath||'';
   if(!keepTab) tab('console');
   cons = {task: taskId || i.taskId || null, next:0, inst:id}; $('#console').textContent='';
   renderGrid(); renderDrawerHead(); pollConsole();
@@ -219,7 +222,7 @@ $('#dPlay').onclick=guard(async()=>{ const i=cur(); if(i.status==='idle'||i.stat
 $('#dFolder').onclick=guard(()=>api(`/instances/${sel}/open`,'POST',{what:'minecraft'}));
 $('#dMods').onclick=guard(()=>api(`/instances/${sel}/open`,'POST',{what:'mods'}));
 $('#sSave').onclick=guard(async()=>{
-  await api(`/instances/${sel}`,'PUT',{name:$('#sName').value,memoryMB:+$('#sMem').value,username:$('#sUser').value,width:+$('#sW').value||0,height:+$('#sH').value||0,jvmArgs:$('#sJvm').value,javaPath:$('#sJava').value});
+  await api(`/instances/${sel}`,'PUT',{name:$('#sName').value,memoryMB:+$('#sMem').value,username:$('#sUser').value,width:+$('#sW').value||0,height:+$('#sH').value||0,jvmArgs:$('#sJvm').value,client:$('#sClient').checked,javaPath:$('#sJava').value});
   await refresh(); $('#dName').textContent=cur().name; toast('Saved');
 });
 $('#sDup').onclick=guard(async()=>{ const n=await api(`/instances/${sel}/duplicate`,'POST',{}); await refresh(); openDrawer(n.id); });
@@ -280,10 +283,12 @@ function onLoader(){
   $('#cLv').innerHTML=vs.map(v=>`<option value="${esc(v.version)}" ${v.recommended?'selected':''}>${esc(v.version)}${v.recommended?' (recommended)':''}${v.stable?'':' (beta)'}</option>`).join('');
   $('#cNote').textContent = k==='fabric' && /^(1\.8\.9|1\.12\.2)$/.test($('#cMc').value) ? 'Uses Legacy Fabric for this version.' : k==='fabric' && $('#cMc').value==='b1.7.3' ? 'Uses Babric for this version.' : '';
   if(!nameTouched) $('#cName').value=$('#cMc').value+(k?' '+loaderName[k]:'');
+  const ok=k==='neoforge'&&$('#cMc').value==='1.21.1';
+  $('#cClientNote').textContent=ok?'Installs Sodium and the coloured lighting mod. Luxium must be downloaded once from its official page.':'No client build for this version and loader yet - it will be added when one exists.';
 }
 $('#cOk').onclick=guard(async()=>{
   const k=(document.querySelector('#cLoader input:checked')||{}).value||'';
-  const n = await api('/instances','POST',{name:$('#cName').value,mcVersion:$('#cMc').value,loader:k,loaderVersion:k?$('#cLv').value:'',memoryMB:+$('#cMem').value});
+  const n = await api('/instances','POST',{name:$('#cName').value,mcVersion:$('#cMc').value,loader:k,loaderVersion:k?$('#cLv').value:'',memoryMB:+$('#cMem').value,client:$('#cClient').checked});
   $('#dlgCreate').classList.remove('on'); await refresh(); openDrawer(n.id, n.taskId);
 });
 
