@@ -27,7 +27,8 @@ Mojang's manifest can be chosen with "Show all versions" but is untested.
 
 ## Install
 
-Download or build a binary, then run the installer. It shows the EULA and only
+Download the file for your system from the [Releases page](../../releases/latest)
+(or build it yourself, below), then run the installer. It shows the EULA and only
 installs if you accept:
 
 ```bash
@@ -63,6 +64,17 @@ pioneers-mc list | versions | loaders 1.12.2
 
 Data lives in `~/.local/share/pioneers-mc` (Linux), `~/Library/Application Support/PioneersMC`
 (macOS) or `%APPDATA%\PioneersMC` (Windows). Override with `--home DIR` or `$PIONEERS_HOME`.
+
+## Releasing
+
+Push a version tag and GitHub Actions tests, builds all six binaries and publishes the
+release (marked pre-release while the version is 0.x):
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+Edit `.github/release-notes.md` first; it becomes the release description.
 
 ## Build
 
