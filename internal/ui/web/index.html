@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pioneers MC</title>
+<style>
+:root{
+  --bg:#13151a; --panel:#1b1e25; --panel2:#22262f; --line:#2c313c; --text:#e6e8ee; --dim:#9aa1b0;
+  --accent:#4cc38a; --accent2:#3aa774; --warn:#e5a93d; --bad:#e5645a; --blue:#5b9cf5;
+  --r:10px; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box} html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:#454c5b}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#06210f;font-weight:600}
+button.primary:hover:not(:disabled){background:var(--accent2)}
+button.danger{color:var(--bad)} button.danger:hover:not(:disabled){border-color:var(--bad)}
+button.ghost{background:transparent}
+input,select,textarea{background:#14171c;border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #4cc38a55;border-color:var(--accent)}
+label{display:block;color:var(--dim);font-size:12px;margin:12px 0 4px}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0;flex:1;letter-spacing:.3px}
+header h1 span{color:var(--accent)}
+main{padding:20px;max-width:1200px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.card:hover{border-color:#454c5b}
+.card.sel{border-color:var(--accent)}
+.card h3{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:var(--dim);font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center}
+.row.sp{justify-content:space-between}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.pill.running{color:var(--accent);border-color:var(--accent)} .pill.preparing{color:var(--blue);border-color:var(--blue)} .pill.failed{color:var(--bad);border-color:var(--bad)}
+.bar{height:5px;background:#14171c;border-radius:9px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--blue);width:0;transition:width .2s}
+.err{color:var(--bad);font-size:12px}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:50px 20px;text-align:center;color:var(--dim)}
+.empty h2{color:var(--text);margin:0 0 6px}
+/* drawer */
+#drawer{position:fixed;right:0;top:0;bottom:0;width:min(640px,100%);background:var(--panel);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;z-index:5}
+#drawer.open{transform:none}
+#drawer .head{padding:14px 18px;border-bottom:1px solid var(--line)}
+#drawer .head h2{margin:0;font-size:17px}
+.tabs{display:flex;gap:4px;padding:8px 18px 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--dim)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.pane{flex:1;overflow:auto;padding:16px 18px;display:none} .pane.on{display:block}
+#console{margin:0;background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:10px;height:100%;min-height:300px;overflow:auto;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+#pane-console{display:none;flex-direction:column} #pane-console.on{display:flex}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+/* dialogs */
+.back{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.back.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(520px,100%);max-height:92vh;overflow:auto}
+.dlg h2{margin:0 0 4px;font-size:18px}
+.dlg .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{margin:0;color:var(--text);font-size:13px;display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.seg input{width:auto}
+.seg label.off{opacity:.4;cursor:not-allowed}
+#eulatext{white-space:pre-wrap;background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:10px;height:260px;overflow:auto;font:12px ui-monospace,Menlo,Consolas,monospace}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a1d1d;border:1px solid var(--bad);color:#ffd9d6;padding:10px 16px;border-radius:9px;display:none;z-index:50;max-width:90vw}
+small{color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pioneers <span>MC</span></h1>
+  <button class="primary" id="btnNew">+ New instance</button>
+  <button id="btnSettings" title="Settings">Settings</button>
+</header>
+<main>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" style="display:none">
+    <h2>No instances yet</h2>
+    <p>An instance is a separate copy of Minecraft with its own mods, worlds and settings. Create as many as you like.</p>
+    <button class="primary" onclick="openCreate()">Create your first instance</button>
+  </div>
+</main>
+
+<aside id="drawer">
+  <div class="head">
+    <div class="row sp"><h2 id="dName">-</h2><button class="ghost" id="dClose">Close</button></div>
+    <div class="meta" id="dMeta"></div>
+    <div class="actions" style="margin-top:10px">
+      <button class="primary" id="dPlay">Play</button>
+      <button id="dFolder">Open folder</button>
+      <button id="dMods">Mods folder</button>
+    </div>
+  </div>
+  <div class="tabs"><button data-t="console" class="on">Console</button><button data-t="settings">Settings</button></div>
+  <div class="pane on" id="pane-console"><pre id="console"></pre></div>
+  <div class="pane" id="pane-settings">
+    <label>Name</label><input id="sName" maxlength="64">
+    <div class="two">
+      <div><label>Max memory (MB)</label><input id="sMem" type="number" min="256" step="256"></div>
+      <div><label>Player name (blank = default)</label><input id="sUser" maxlength="16" placeholder="default"></div>
+    </div>
+    <div class="two">
+      <div><label>Window width (0 = default)</label><input id="sW" type="number" min="0"></div>
+      <div><label>Window height</label><input id="sH" type="number" min="0"></div>
+    </div>
+    <label>Extra JVM arguments</label><input id="sJvm" placeholder="-XX:+UseG1GC">
+    <label>Java executable (blank = download the right Java automatically)</label><input id="sJava" placeholder="auto">
+    <div class="actions">
+      <button class="primary" id="sSave">Save</button>
+      <button id="sDup">Duplicate</button>
+      <button id="sReinstall">Re-check files</button>
+      <button class="danger" id="sDel">Delete…</button>
+    </div>
+  </div>
+</aside>
+
+<div class="back" id="dlgCreate"><div class="dlg">
+  <h2>New instance</h2><small>Everything needed (including the right Java) is downloaded automatically.</small>
+  <label>Name</label><input id="cName" maxlength="64" placeholder="My survival world">
+  <label>Minecraft version</label>
+  <select id="cMc"></select>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="cAll" style="width:auto"> Show all versions (snapshots, other releases - untested)</label>
+  <label>Mod loader</label>
+  <div class="seg" id="cLoader"></div>
+  <div id="cLoaderVer" style="display:none"><label>Loader version</label><select id="cLv"></select></div>
+  <div id="cNote" class="meta" style="margin-top:6px"></div>
+  <label>Max memory (MB)</label><input id="cMem" type="number" min="256" step="256">
+  <div class="foot"><button id="cCancel">Cancel</button><button class="primary" id="cOk">Create</button></div>
+</div></div>
+
+<div class="back" id="dlgSettings"><div class="dlg">
+  <h2>Settings</h2>
+  <label>Default player name</label><input id="gUser" maxlength="16">
+  <small>Offline mode: Microsoft sign-in is not built yet, so online servers will reject you.</small>
+  <label>Default memory for new instances (MB)</label><input id="gMem" type="number" min="256" step="256">
+  <label>Java executable for every instance (blank = automatic)</label><input id="gJava" placeholder="auto">
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gAll" style="width:auto"> Show all Minecraft versions when creating instances</label>
+  <div class="meta" style="margin-top:12px">Data folder: <span id="gRoot"></span><br>Java runtimes: <span id="gJavas"></span><br>Version <span id="gVer"></span></div>
+  <div class="foot"><button id="gCancel">Cancel</button><button class="primary" id="gOk">Save</button></div>
+</div></div>
+
+<div class="back on" id="dlgEula" style="display:none"><div class="dlg">
+  <h2>End User License Agreement</h2><small>You must accept to continue.</small>
+  <div id="eulatext" style="margin-top:12px"></div>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="eulaChk" style="width:auto"> I have read and accept the EULA</label>
+  <div class="foot"><button class="primary" id="eulaOk" disabled>Accept and continue</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state = {}, insts = [], sel = null, cons = {task:null, next:0, inst:null};
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',6000); }
+async function api(path, method='GET', body){
+  const r = await fetch('/api'+path, {method, headers: body?{'Content-Type':'application/json'}:{}, body: body?JSON.stringify(body):undefined});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const guard = fn => async (...a) => { try { return await fn(...a); } catch(e){ toast(e.message); } };
+const loaderName = {fabric:'Fabric', forge:'Forge', neoforge:'NeoForge'};
+const desc = i => i.mcVersion + ' · ' + (i.loader ? loaderName[i.loader] + ' ' + (i.loaderVersion||'') : 'Vanilla');
+
+/* ---------- instances ---------- */
+async function refresh(){
+  insts = await api('/instances');
+  renderGrid(); renderDrawerHead();
+  if(sel) pollConsole();   // follows a task started elsewhere (no-op if already polling)
+}
+function renderGrid(){
+  $('#empty').style.display = insts.length ? 'none' : 'block';
+  $('#grid').innerHTML = insts.map(i => {
+    const busy = i.status==='preparing', run = i.status==='running';
+    return `<div class="card ${sel===i.id?'sel':''}" data-id="${esc(i.id)}">
+      <div class="row sp"><h3>${esc(i.name)}</h3><span class="pill ${i.status}">${{idle:'Ready',preparing:'Installing',running:'Running',failed:'Failed'}[i.status]}</span></div>
+      <div class="meta">${esc(desc(i))} · ${i.memoryMB} MB</div>
+      ${busy ? `<div class="meta">${esc(i.stage||'Working…')}</div><div class="bar"><i style="width:${Math.round((i.frac||0)*100)}%"></i></div>` : ''}
+      ${i.status==='failed' ? `<div class="err">${esc(i.error)}</div>` : ''}
+      <div class="row"><button class="primary" data-act="${run||busy?'stop':'play'}">${run?'Stop':busy?'Cancel':'Play'}</button><button data-act="manage">Manage</button></div>
+    </div>`; }).join('');
+}
+$('#grid').addEventListener('click', guard(async e => {
+  const card = e.target.closest('.card'); if(!card) return;
+  const id = card.dataset.id, act = e.target.dataset.act;
+  if(act==='play'){ await play(id); } else if(act==='stop'){ await api(`/instances/${id}/kill`,'POST'); await refresh(); }
+  else openDrawer(id);
+}));
+async function play(id){
+  const r = await api(`/instances/${id}/launch`,'POST'); openDrawer(id, r.taskId, true); await refresh();
+}
+
+/* ---------- drawer ---------- */
+function cur(){ return insts.find(i=>i.id===sel); }
+function openDrawer(id, taskId, keepTab){
+  sel = id; const i = cur(); if(!i) return;
+  $('#drawer').classList.add('open');
+  $('#dName').textContent = i.name;
+  $('#sName').value=i.name; $('#sMem').value=i.memoryMB; $('#sUser').value=i.username||''; $('#sW').value=i.width||0; $('#sH').value=i.height||0; $('#sJvm').value=i.jvmArgs||''; $('#sJava').value=i.javaPath||'';
+  if(!keepTab) tab('console');
+  cons = {task: taskId || i.taskId || null, next:0, inst:id}; $('#console').textContent='';
+  renderGrid(); renderDrawerHead(); pollConsole();
+}
+function renderDrawerHead(){
+  const i = cur(); if(!i) return;
+  $('#dMeta').textContent = desc(i) + ' · ' + {idle:'ready',preparing:'installing…',running:'running',failed:'failed'}[i.status];
+  const b = $('#dPlay'); b.textContent = i.status==='running'?'Stop':i.status==='preparing'?'Cancel':'Play';
+}
+function tab(t){ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); $('#pane-console').classList.toggle('on',t==='console'); $('#pane-settings').classList.toggle('on',t==='settings'); }
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+$('#dClose').onclick=()=>{ $('#drawer').classList.remove('open'); sel=null; renderGrid(); };
+$('#dPlay').onclick=guard(async()=>{ const i=cur(); if(i.status==='idle'||i.status==='failed') await play(i.id); else { await api(`/instances/${i.id}/kill`,'POST'); await refresh(); } });
+$('#dFolder').onclick=guard(()=>api(`/instances/${sel}/open`,'POST',{what:'minecraft'}));
+$('#dMods').onclick=guard(()=>api(`/instances/${sel}/open`,'POST',{what:'mods'}));
+$('#sSave').onclick=guard(async()=>{
+  await api(`/instances/${sel}`,'PUT',{name:$('#sName').value,memoryMB:+$('#sMem').value,username:$('#sUser').value,width:+$('#sW').value||0,height:+$('#sH').value||0,jvmArgs:$('#sJvm').value,javaPath:$('#sJava').value});
+  await refresh(); $('#dName').textContent=cur().name; toast('Saved');
+});
+$('#sDup').onclick=guard(async()=>{ const n=await api(`/instances/${sel}/duplicate`,'POST',{}); await refresh(); openDrawer(n.id); });
+$('#sReinstall').onclick=guard(async()=>{ const r=await api(`/instances/${sel}/prepare`,'POST'); tab('console'); cons={task:r.taskId,next:0,inst:sel}; $('#console').textContent=''; await refresh(); pollConsole(); });
+$('#sDel').onclick=guard(async()=>{ const i=cur(); if(!confirm(`Delete "${i.name}" and ALL its worlds, mods and settings? This cannot be undone.`)) return; await api(`/instances/${i.id}`,'DELETE'); $('#dClose').click(); await refresh(); });
+
+let polling=false;
+async function pollConsole(){
+  if(polling) return; polling=true;
+  try{
+    while(sel){
+      const c = cons, i = cur();
+      if(i && i.taskId && c.task!==i.taskId){ cons={task:i.taskId,next:0,inst:sel}; $('#console').textContent=''; continue; }
+      if(c.task){
+        let s; try{ s = await api(`/tasks/${c.task}?since=${c.next}`); }catch(e){ break; }
+        if(c!==cons) continue;                 // the user switched task/instance while we waited: drop this reply
+        if(s.lines && s.lines.length){
+          const el=$('#console'), stick = el.scrollTop+el.clientHeight >= el.scrollHeight-30;
+          el.textContent += s.lines.join('\n')+'\n';
+          if(el.textContent.length>600000) el.textContent = el.textContent.slice(-400000);
+          if(stick) el.scrollTop = el.scrollHeight;
+        }
+        c.next = s.next;
+        if(s.state==='done'||s.state==='failed') break;   // a finished task has no more output
+      }
+      await new Promise(r=>setTimeout(r,500));
+    }
+  } finally { polling=false; }
+}
+
+/* ---------- create ---------- */
+let cReq=0, nameTouched=false, cLoaders={};
+async function openCreate(){
+  $('#dlgCreate').classList.add('on'); nameTouched=false; $('#cName').value=''; $('#cMem').value=state.config.defaultMemoryMB; $('#cAll').checked=!!state.config.showAllVersions;
+  await loadVersions();
+}
+$('#btnNew').onclick=guard(openCreate);
+$('#cCancel').onclick=()=>$('#dlgCreate').classList.remove('on');
+$('#cName').oninput=()=>nameTouched=true;
+$('#cAll').onchange=guard(loadVersions);
+async function loadVersions(){
+  const vs = await api('/versions?all='+($('#cAll').checked?1:0));
+  $('#cMc').innerHTML = vs.map(v=>`<option value="${esc(v.id)}">${esc(v.id)}${v.type!=='release'?` (${esc(v.type)})`:''}${v.supported?'':' *'}</option>`).join('');
+  await loadLoaders();
+}
+$('#cMc').onchange=guard(loadLoaders);
+async function loadLoaders(){
+  const mc=$('#cMc').value, req=++cReq; if(!mc) return;
+  $('#cLoader').innerHTML='<small>Checking which loaders exist for '+esc(mc)+'…</small>'; $('#cLoaderVer').style.display='none';
+  const r = await api('/loaders?mc='+encodeURIComponent(mc)); if(req!==cReq) return; cLoaders=r;
+  const opts=[['','Vanilla',true]].concat(['fabric','forge','neoforge'].map(k=>[k,loaderName[k],(r[k]?.versions||[]).length>0]));
+  $('#cLoader').innerHTML=opts.map(([k,n,ok],ix)=>`<label class="${ok?'':'off'}" title="${ok?'':esc(r[k]?.error||'Not available for this Minecraft version')}"><input type="radio" name="ld" value="${k}" ${ok?'':'disabled'} ${ix===0?'checked':''}> ${n}</label>`).join('');
+  document.querySelectorAll('#cLoader input').forEach(x=>x.onchange=onLoader); onLoader();
+}
+function onLoader(){
+  const k=(document.querySelector('#cLoader input:checked')||{}).value||'';
+  const vs=k?(cLoaders[k]?.versions||[]):[]; $('#cLoaderVer').style.display=k?'block':'none';
+  $('#cLv').innerHTML=vs.map(v=>`<option value="${esc(v.version)}" ${v.recommended?'selected':''}>${esc(v.version)}${v.recommended?' (recommended)':''}${v.stable?'':' (beta)'}</option>`).join('');
+  $('#cNote').textContent = k==='fabric' && /^(1\.8\.9|1\.12\.2)$/.test($('#cMc').value) ? 'Uses Legacy Fabric for this version.' : k==='fabric' && $('#cMc').value==='b1.7.3' ? 'Uses Babric for this version.' : '';
+  if(!nameTouched) $('#cName').value=$('#cMc').value+(k?' '+loaderName[k]:'');
+}
+$('#cOk').onclick=guard(async()=>{
+  const k=(document.querySelector('#cLoader input:checked')||{}).value||'';
+  const n = await api('/instances','POST',{name:$('#cName').value,mcVersion:$('#cMc').value,loader:k,loaderVersion:k?$('#cLv').value:'',memoryMB:+$('#cMem').value});
+  $('#dlgCreate').classList.remove('on'); await refresh(); openDrawer(n.id, n.taskId);
+});
+
+/* ---------- settings ---------- */
+$('#btnSettings').onclick=guard(async()=>{
+  const c=await api('/settings'); const st=await api('/state'); state=st;
+  $('#gUser').value=c.username; $('#gMem').value=c.defaultMemoryMB; $('#gJava').value=c.javaPath||''; $('#gAll').checked=c.showAllVersions;
+  $('#gRoot').textContent=st.root; $('#gJavas').textContent=(st.java||[]).join(', ')||'none yet (downloaded on demand)'; $('#gVer').textContent=st.version;
+  $('#dlgSettings').classList.add('on');
+});
+$('#gCancel').onclick=()=>$('#dlgSettings').classList.remove('on');
+$('#gOk').onclick=guard(async()=>{
+  state.config=await api('/settings','PUT',{username:$('#gUser').value,defaultMemoryMB:+$('#gMem').value,javaPath:$('#gJava').value,showAllVersions:$('#gAll').checked});
+  $('#dlgSettings').classList.remove('on'); toast('Settings saved');
+});
+
+/* ---------- boot ---------- */
+async function boot(){
+  state = await api('/state');
+  if(!state.accepted){
+    $('#eulatext').textContent=state.eula; $('#dlgEula').style.display='flex';
+    $('#eulaChk').onchange=()=>$('#eulaOk').disabled=!$('#eulaChk').checked;
+    $('#eulaOk').onclick=guard(async()=>{ await api('/eula/accept','POST'); $('#dlgEula').style.display='none'; await boot(); });
+    return;
+  }
+  await refresh();
+  if(!boot.loop){ boot.loop=true;
+    (async()=>{ for(;;){ await new Promise(r=>setTimeout(r, insts.some(i=>i.status==='preparing'||i.status==='running')?1000:3000)); try{ await refresh(); }catch(e){} } })();
+    setInterval(()=>fetch('/api/ping').catch(()=>{}),4000);
+  }
+}
+boot().catch(e=>toast(e.message));
+</script>
+</body>
+</html>

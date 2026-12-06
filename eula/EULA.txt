@@ -1,0 +1,19 @@
+PIONEERS MC - END USER LICENSE AGREEMENT
+=========================================
+
+*** PLACEHOLDER - NO EULA HAS BEEN WRITTEN YET ***
+
+Pioneers MC is unfinished software. A real End User License Agreement has not
+been drafted, so this text stands in for it. It will be replaced before any
+public release; when it is replaced, everyone will be asked to accept again.
+
+By accepting this placeholder you only acknowledge that:
+
+  1. Pioneers MC is a work in progress and is provided "as is", without
+     warranty of any kind.
+  2. Pioneers MC is not affiliated with, endorsed by, or sponsored by Mojang
+     Studios, Microsoft, or any mod-loader project.
+  3. Minecraft is a product of Mojang Studios / Microsoft. You are responsible
+     for complying with the Minecraft EULA and for owning a copy of the game.
+
+[TODO: replace this document with the real EULA.]
