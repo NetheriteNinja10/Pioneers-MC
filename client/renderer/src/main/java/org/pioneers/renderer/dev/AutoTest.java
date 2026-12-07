@@ -30,6 +30,7 @@ public final class AutoTest {
     private static boolean created;
     private static int waiting;
     private static int settle;
+    private static boolean keepScreen;
 
     private AutoTest() {
     }
@@ -59,7 +60,7 @@ public final class AutoTest {
             return;
         }
         mc.options.pauseOnLostFocus = false;
-        if (mc.screen != null) mc.setScreen(null);
+        if (mc.screen != null && !keepScreen) mc.setScreen(null);
         if (settle < 200) {
             settle++; // let chunks arrive and the light volumes fill
             return;
@@ -74,6 +75,19 @@ public final class AutoTest {
         if (step.equals("clear chat")) {
             mc.gui.getChat().clearMessages(true);
             mc.options.hideGui = false;
+        } else if (step.equals("screen settings")) {
+            keepScreen = true;
+            mc.options.hideGui = false;
+            mc.setScreen(new org.pioneers.renderer.gui.RenderSettingsScreen(null));
+        } else if (step.equals("screen close")) {
+            keepScreen = false;
+            mc.setScreen(null);
+        } else if (step.startsWith("preset ")) {
+            org.pioneers.renderer.RenderConfig.apply(org.pioneers.renderer.RenderConfig.Preset.valueOf(step.substring(7).strip()));
+        } else if (step.equals("fps")) {
+            mc.options.enableVsync().set(false);
+            mc.options.framerateLimit().set(260);
+            PioneersRenderer.LOGGER.info("autotest: fps {}", mc.getFps());
         } else if (step.equals("log hide gui")) {
             mc.options.hideGui = true;
         } else if (step.startsWith("/")) {

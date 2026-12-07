@@ -39,6 +39,12 @@ dependencies {
 
     // Sodium is reached through mixins and a handful of its classes; it is not bundled.
     modImplementation "maven.modrinth:sodium:${sodium_version}"
+
+    // The rest of the Pioneers client set, only to test compatibility in the dev client.
+    modLocalRuntime "maven.modrinth:lithium:mc1.21.1-0.15.4-fabric"
+    modLocalRuntime "maven.modrinth:ferrite-core:7.0.3-fabric"
+    // Entity Culling does not load in the Loom dev environment (its bundled libraries are not picked up), so it is
+    // only checked in a real launcher instance.
 }
 
 tasks.withType(ProcessResources).configureEach {

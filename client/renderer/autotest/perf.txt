@@ -1,0 +1,29 @@
+# frame rate per preset on a plain scene (the dev machine's GPU is a fast one: use for relative cost only)
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 900
+/tp @s 0 -57 0 -90 -12
+/fill 9 -60 -3 9 -50 -3 minecraft:oak_log
+/fill 9 -60 3 9 -50 3 minecraft:oak_log
+/fill 7 -54 -5 11 -52 5 minecraft:oak_leaves
+fps
+wait 100
+preset ULTRA
+wait 200
+log ULTRA
+fps
+preset HIGH
+wait 200
+log HIGH
+fps
+preset MEDIUM
+wait 200
+log MEDIUM
+fps
+preset LOW
+wait 200
+log LOW
+fps
+quit

@@ -25,4 +25,6 @@ Fabric (Loom 1.19.4, Mojang mappings) client mod `pioneers_renderer`, MIT, writt
 - Dev run: `./gradlew runClient` (game dir client/renderer/run). Scripted test session with screenshots: `./gradlew runClient -Pautotest=autotest/colour.txt` (dev/AutoTest.java creates a superflat creative world, runs the script lines, screenshots land in run/screenshots, `quit` exits). `-Pdisable` sets -Dpioneers.renderer.disable=true for before/after comparisons.
 - Sodium hooks: SodiumShaderLoaderMixin replaces `sodium:blocks/block_layer_opaque.{vsh,fsh}` with our terrain.{vsh,fsh}; SodiumChunkRendererMixin sets our uniforms/samplers (texture units 24+) after Sodium binds its program each pass.
 - Config: config/pioneers_renderer/. Editor key: `.` (period).
+- Features and status table: client/renderer/README.md. Done and verified by screenshot on 1.21.1: M1-M6 (coloured light, entities/hand/dynamic, sky light, voxel-ray shadows, post pass, water, presets). NOT done: M7 (ports to 1.21.11 / 26.3).
+- Edit gotcha: the copied color/*.java files have mixed CRLF/LF; normalise line endings before multi-line string replaces (single-line ones silently pass, multi-line ones silently do nothing without an assert).
 - Not in client.go yet: the jar needs a public download URL + SHA-1 first (TODO comment in Targets).

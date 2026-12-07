@@ -17,6 +17,7 @@ import org.pioneers.renderer.color.ColorConfig;
 import org.pioneers.renderer.color.ColorLighting;
 import org.pioneers.renderer.color.LightProps;
 import org.pioneers.renderer.gui.LightEditorScreen;
+import org.pioneers.renderer.gui.RenderSettingsScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,6 +31,10 @@ public final class PioneersRenderer implements ClientModInitializer {
             "key.pioneers_renderer.editor", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD,
             "key.categories.pioneers_renderer"));
 
+    private static final KeyMapping SETTINGS = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.pioneers_renderer.settings", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_COMMA,
+            "key.categories.pioneers_renderer"));
+
     @Override
     public void onInitializeClient() {
         ColorConfig.load();
@@ -40,6 +45,9 @@ public final class PioneersRenderer implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             while (EDITOR.consumeClick()) {
                 if (minecraft.screen == null) minecraft.setScreen(new LightEditorScreen(null));
+            }
+            while (SETTINGS.consumeClick()) {
+                if (minecraft.screen == null) minecraft.setScreen(new RenderSettingsScreen(null));
             }
             // free the volumes once there is no world to draw
             if (minecraft.level == null) ColorLighting.close();

@@ -82,26 +82,57 @@ public final class RenderConfig {
         }
     }
 
-    /** Sets every quality knob from a preset; per-feature toggles stay as the player left them. */
+    /** Sets every quality knob and feature toggle from a preset. */
     public static void apply(Preset preset) {
-        settings.preset = preset.name();
+        Data d = settings;
+        d.preset = preset.name();
+        d.skyLight = true;
+        d.shadows = true;
+        d.fog = true;
+        d.grading = true;
+        d.water = true;
         switch (preset) {
             case LOW -> {
-                settings.shadowRays = 1;
-                settings.shadowDistance = 24;
+                d.shadowRays = 1;
+                d.shadowDistance = 24;
+                d.entityShadows = false;
+                d.bloom = false;
+                d.bloomLevels = 3;
+                d.godRays = false;
+                d.godRaySteps = 12;
+                d.lensFlare = false;
             }
             case MEDIUM -> {
-                settings.shadowRays = 1;
-                settings.shadowDistance = 48;
+                d.shadowRays = 1;
+                d.shadowDistance = 48;
+                d.entityShadows = true;
+                d.bloom = true;
+                d.bloomLevels = 4;
+                d.godRays = true;
+                d.godRaySteps = 16;
+                d.lensFlare = true;
             }
             case HIGH -> {
-                settings.shadowRays = 2;
-                settings.shadowDistance = 64;
+                d.shadowRays = 2;
+                d.shadowDistance = 64;
+                d.entityShadows = true;
+                d.bloom = true;
+                d.bloomLevels = 4;
+                d.godRays = true;
+                d.godRaySteps = 24;
+                d.lensFlare = true;
             }
             case ULTRA -> {
-                settings.shadowRays = 4;
-                settings.shadowDistance = 96;
+                d.shadowRays = 4;
+                d.shadowDistance = 96;
+                d.entityShadows = true;
+                d.bloom = true;
+                d.bloomLevels = 4;
+                d.godRays = true;
+                d.godRaySteps = 40;
+                d.lensFlare = true;
             }
         }
+        save();
     }
 }

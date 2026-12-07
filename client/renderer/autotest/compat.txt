@@ -1,0 +1,16 @@
+# M6: the whole Pioneers client set together (Sodium, Lithium, FerriteCore, Entity Culling) + the renderer
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 9000
+/tp @s 0 -57 0 -90 25
+/fill 6 -60 -2 6 -54 -2 minecraft:cobblestone
+/summon minecraft:cow 4 -60 -2 {NoAI:1b}
+/summon minecraft:armor_stand 3 -60 1
+/setblock 3 -60 3 minecraft:sea_lantern
+wait 40
+log hide gui
+wait 20
+shot m6_compat
+quit
