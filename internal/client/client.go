@@ -52,9 +52,9 @@ var Targets = []Target{
 		{ID: "entityculling", File: "entityculling-fabric-1.12.2-mc1.21.1.jar",
 			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/sbniofKw/entityculling-fabric-1.12.2-mc1.21.1.jar",
 			SHA1: "720c5d1bc6cf06e0db8fdde8c8f95fa22c49e86b", Size: 1533920},
-		{ID: "pioneers-renderer", File: "pioneers-renderer-0.1.0-mc1.21.1.jar",
-			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.1.0/pioneers-renderer-0.1.0-mc1.21.1.jar",
-			SHA1: "0a773d9241bff262070fa5f0a014ee2ef2b36eea", Size: 146140},
+		{ID: "pioneers-renderer", File: "pioneers-renderer-0.2.0-mc1.21.1.jar",
+			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.2.0/pioneers-renderer-0.2.0-mc1.21.1.jar",
+			SHA1: "a67dd5d40c2911297c053dd0aaa260ba268d2a22", Size: 169716},
 		{ID: "modernfix", File: "modernfix-fabric-5.25.1+mc1.21.1.jar",
 			URL:  "https://cdn.modrinth.com/data/nmDcB62a/versions/NnNX8LBn/modernfix-fabric-5.25.1%2Bmc1.21.1.jar",
 			SHA1: "4ab39e9c736e7204146792c545ec5b29fc0a3872", Size: 471258},
@@ -105,7 +105,7 @@ var Targets = []Target{
 			URL:  "https://cdn.modrinth.com/data/VSNURh3q/versions/uJXIGMNg/c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar",
 			SHA1: "de15fbe4ca4357271d07771f0d31507702d0ce27", Size: 4706917},
 	}},
-	// NeoForge 1.21.1. TODO: add pioneers-renderer-neoforge once its release exists.
+	// NeoForge 1.21.1.
 	{MC: "1.21.1", Loader: "neoforge", Components: []Component{
 		{ID: "sodium", File: "sodium-neoforge-0.8.13+mc1.21.1.jar",
 			URL:  "https://cdn.modrinth.com/data/AANobbMI/versions/uMOpc5uV/sodium-neoforge-0.8.13%2Bmc1.21.1.jar",
@@ -128,9 +128,12 @@ var Targets = []Target{
 		{ID: "c2me-neoforge", File: "c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar",
 			URL:  "https://cdn.modrinth.com/data/COlSi5iR/versions/VACgDPOc/c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar",
 			SHA1: "469497c209e77742a85020845a361851f14d99e2", Size: 3717706},
+		{ID: "pioneers-renderer", File: "pioneers-renderer-0.2.0-mc1.21.1-neoforge.jar",
+			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.2.0/pioneers-renderer-0.2.0-mc1.21.1-neoforge.jar",
+			SHA1: "124441d8eadb3f277361adbef1191578d39b67aa", Size: 168405},
 	}},
 	// Forge 1.20.1: no Sodium or Lithium build exists, so the renderer runs on
-	// the vanilla renderer there. TODO: add pioneers-renderer-forge once released.
+	// the vanilla renderer there.
 	{MC: "1.20.1", Loader: "forge", Components: []Component{
 		{ID: "ferrite-core", File: "ferritecore-6.0.1-forge.jar",
 			URL:  "https://cdn.modrinth.com/data/uXXizFIs/versions/DG5Fn9Sz/ferritecore-6.0.1-forge.jar",
@@ -144,6 +147,9 @@ var Targets = []Target{
 		{ID: "noisium", File: "noisium-forge-2.3.0+mc1.20-1.20.1.jar",
 			URL:  "https://cdn.modrinth.com/data/KuNKN7d2/versions/gbYUKrDP/noisium-forge-2.3.0%2Bmc1.20-1.20.1.jar",
 			SHA1: "7da1cdf00c0ae5cad31e17f765f6ea021c8ac808", Size: 218152},
+		{ID: "pioneers-renderer", File: "pioneers-renderer-0.2.0-mc1.20.1-forge.jar",
+			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.2.0/pioneers-renderer-0.2.0-mc1.20.1-forge.jar",
+			SHA1: "0ba9cfc40d68a2c227c6a67238229f6680f14b16", Size: 153747},
 	}},
 }
 
