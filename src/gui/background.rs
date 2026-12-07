@@ -521,6 +521,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(target_os = "macos", ignore = "FLTK may only load PNGs on the main thread there")]
     fn icons_become_png_and_other_files_are_refused() {
         let d = crate::testutil::temp("icon");
         write_gif(&d.join("i.gif"), &[[0, 0, 255]]);
