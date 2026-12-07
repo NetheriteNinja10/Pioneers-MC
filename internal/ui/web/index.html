@@ -111,7 +111,7 @@ small{color:var(--dim)}
       <div><label>Window width (0 = default)</label><input id="sW" type="number" min="0"></div>
       <div><label>Window height</label><input id="sH" type="number" min="0"></div>
     </div>
-    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sClient" style="width:auto"> Use the Pioneers client (coloured lighting)</label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sClient" style="width:auto"> Use the Pioneers client (performance mods)</label>
     <label>Extra JVM arguments</label><input id="sJvm" placeholder="-XX:+UseG1GC">
     <label>Java executable (blank = download the right Java automatically)</label><input id="sJava" placeholder="auto">
     <div class="actions">
@@ -133,7 +133,7 @@ small{color:var(--dim)}
   <div class="seg" id="cLoader"></div>
   <div id="cLoaderVer" style="display:none"><label>Loader version</label><select id="cLv"></select></div>
   <div id="cNote" class="meta" style="margin-top:6px"></div>
-  <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="cClient" checked style="width:auto"> Use the Pioneers client (coloured lighting)</label>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="cClient" checked style="width:auto"> Use the Pioneers client (performance mods)</label>
   <div id="cClientNote" class="meta"></div>
   <label>Max memory (MB)</label><input id="cMem" type="number" min="256" step="256">
   <div class="foot"><button id="cCancel">Cancel</button><button class="primary" id="cOk">Create</button></div>
@@ -301,8 +301,8 @@ function onLoader(){
   $('#cLv').innerHTML=vs.map(v=>`<option value="${esc(v.version)}" ${v.recommended?'selected':''}>${esc(v.version)}${v.recommended?' (recommended)':''}${v.stable?'':' (beta)'}</option>`).join('');
   $('#cNote').textContent = k==='fabric' && /^(1\.8\.9|1\.12\.2)$/.test($('#cMc').value) ? 'Uses Legacy Fabric for this version.' : k==='fabric' && $('#cMc').value==='b1.7.3' ? 'Uses Babric for this version.' : '';
   if(!nameTouched) $('#cName').value=$('#cMc').value+(k?' '+loaderName[k]:'');
-  const ok=k==='neoforge'&&$('#cMc').value==='1.21.1';
-  $('#cClientNote').textContent=ok?'Installs Sodium and the coloured lighting mod. Luxium must be downloaded once from its official page.':'No client build for this version and loader yet - it will be added when one exists.';
+  const ok=k==='fabric'&&['1.21.1','1.21.11','26.3'].includes($('#cMc').value);
+  $('#cClientNote').textContent=ok?'Installs Sodium, Lithium, FerriteCore, Entity Culling and Fabric API. Pioneers shaders and coloured lighting are coming.':'The client is Fabric-only for now, so nothing is installed here.';
 }
 $('#cOk').onclick=guard(async()=>{
   const k=(document.querySelector('#cLoader input:checked')||{}).value||'';

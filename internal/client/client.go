@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	"pioneers-mc/internal/dl"
 )
@@ -21,13 +20,9 @@ import (
 type Component struct {
 	ID   string // short name, also the drop-folder prefix for manual components
 	File string // file name inside the instance's mods folder
-	URL  string // empty for manual components
+	URL  string
 	SHA1 string
 	Size int64
-	// Manual components are third-party mods we may not download or host.
-	// They are copied from <root>/client/ when the user has put them there.
-	Manual   bool
-	Homepage string // where the user gets a manual component
 }
 
 // Target is the client for one Minecraft version + loader.
@@ -36,21 +31,61 @@ type Target struct {
 	Components []Component
 }
 
-// Pioneers-hosted jar, attached to the client-1 release of the launcher repo.
-const hostedBase = "https://github.com/NetheriteNinja10/Pioneers-MC/releases/download/client-1/"
-
-// Targets is what the client contains. 26.3 and 1.21.11 are listed so the
-// option is understood there, but have no build yet (empty Components).
+// Targets is what the client contains: the Fabric performance set, every jar
+// pinned to an exact Modrinth file and verified by SHA-1. Other loaders get
+// nothing yet. Regenerate the pins when moving to newer mod versions.
 var Targets = []Target{
-	{MC: "1.21.1", Loader: "neoforge", Components: []Component{
-		{ID: "sodium", File: "sodium-neoforge-0.8.13+mc1.21.1.jar",
-			URL:  "https://cdn.modrinth.com/data/AANobbMI/versions/uMOpc5uV/sodium-neoforge-0.8.13%2Bmc1.21.1.jar",
-			SHA1: "1757289be21ed18db5b0d90703fa3db1b2de5693", Size: 1292934},
-		{ID: "luxium", File: "luxium.jar", Manual: true, Homepage: "https://www.curseforge.com/minecraft/mc-mods/luxium"},
-		{ID: "luxvoxy", File: "luxvoxy-1.2.0.jar", URL: hostedBase + "luxvoxy-1.2.0.jar",
-			SHA1: "2d327cebd822fd84eecb572be2ddebee64348839"},
+	{MC: "1.21.1", Loader: "fabric", Components: []Component{
+		{ID: "fabric-api", File: "fabric-api-0.116.19+1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/P7dR8mSH/versions/xAFIszFy/fabric-api-0.116.19%2B1.21.1.jar",
+			SHA1: "4f99f687dd94ef664b6c43f7ad038f1cf861e8cf", Size: 2453994},
+		{ID: "sodium", File: "sodium-fabric-0.8.13+mc1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/AANobbMI/versions/SMxNOGZ6/sodium-fabric-0.8.13%2Bmc1.21.1.jar",
+			SHA1: "003c114c85ca88ef3362e018deb6aca0c682d6a1", Size: 1574609},
+		{ID: "lithium", File: "lithium-fabric-0.15.4+mc1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/gvQqBUqZ/versions/N08Z8wog/lithium-fabric-0.15.4%2Bmc1.21.1.jar",
+			SHA1: "7d82a004403b7780d4443d8e40361a55cfd0ae63", Size: 797454},
+		{ID: "ferrite-core", File: "ferritecore-7.0.3-fabric.jar",
+			URL:  "https://cdn.modrinth.com/data/uXXizFIs/versions/sOzRw3CG/ferritecore-7.0.3-fabric.jar",
+			SHA1: "a8a6a34fcda177da2828cedef44e0e538cf78aad", Size: 123450},
+		{ID: "entityculling", File: "entityculling-fabric-1.12.2-mc1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/sbniofKw/entityculling-fabric-1.12.2-mc1.21.1.jar",
+			SHA1: "720c5d1bc6cf06e0db8fdde8c8f95fa22c49e86b", Size: 1533920},
 	}},
-	{MC: "1.21.11"}, {MC: "26.3"},
+	{MC: "1.21.11", Loader: "fabric", Components: []Component{
+		{ID: "fabric-api", File: "fabric-api-0.141.7+1.21.11.jar",
+			URL:  "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
+			SHA1: "e5805026aba354802b6117cc69ec483650909a73", Size: 2426111},
+		{ID: "sodium", File: "sodium-fabric-0.8.14+mc1.21.11.jar",
+			URL:  "https://cdn.modrinth.com/data/AANobbMI/versions/rkdTcxoT/sodium-fabric-0.8.14%2Bmc1.21.11.jar",
+			SHA1: "4a8733fe544168068d12fa94b2ab03e6c0c7bf91", Size: 1909150},
+		{ID: "lithium", File: "lithium-fabric-0.21.4+mc1.21.11.jar",
+			URL:  "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar",
+			SHA1: "203bdcb26e97b3217b045e1182651a7d7b6462ec", Size: 900462},
+		{ID: "ferrite-core", File: "ferritecore-8.2.0-fabric.jar",
+			URL:  "https://cdn.modrinth.com/data/uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar",
+			SHA1: "c2e2f5e008f5bc9f401dfad8ca94909917006b65", Size: 80138},
+		{ID: "entityculling", File: "entityculling-fabric-1.12.2-mc1.21.11.jar",
+			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/bTu42fvx/entityculling-fabric-1.12.2-mc1.21.11.jar",
+			SHA1: "6e3ea8f9c8bc14ac91328314f4b270b6cf6927ab", Size: 1543912},
+	}},
+	{MC: "26.3", Loader: "fabric", Components: []Component{
+		{ID: "fabric-api", File: "fabric-api-0.168.0+26.3.jar",
+			URL:  "https://cdn.modrinth.com/data/P7dR8mSH/versions/MkVuWdxf/fabric-api-0.168.0%2B26.3.jar",
+			SHA1: "fcbba93cdddf717dcd35238370f1798ebb7dae46", Size: 1875408},
+		{ID: "sodium", File: "sodium-fabric-0.9.3+mc26.3.jar",
+			URL:  "https://cdn.modrinth.com/data/AANobbMI/versions/tFcTKXDx/sodium-fabric-0.9.3%2Bmc26.3.jar",
+			SHA1: "818009279d57d8c8c4fa814e685e7c9122f7677f", Size: 1914989},
+		{ID: "lithium", File: "lithium-fabric-0.26.5+mc26.3.jar",
+			URL:  "https://cdn.modrinth.com/data/gvQqBUqZ/versions/rdd6X1L9/lithium-fabric-0.26.5%2Bmc26.3.jar",
+			SHA1: "ea61a6f4b777b6ed9fad82fae361fd72ead710ec", Size: 924082},
+		{ID: "ferrite-core", File: "ferritecore-9.0.0-fabric.jar",
+			URL:  "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar",
+			SHA1: "eac76ff0f3753422c61b2c44487d0d195d88d4bc", Size: 72677},
+		{ID: "entityculling", File: "entityculling-fabric-1.12.2-mc26.3.jar",
+			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/42iHT1ru/entityculling-fabric-1.12.2-mc26.3.jar",
+			SHA1: "56c3a85e1e665526861a701e6fcd0d65e922dd11", Size: 1522839},
+	}},
 }
 
 // Known reports whether the client option applies to this version at all.
@@ -105,14 +140,12 @@ func Remove(gameDir string) error {
 
 // Install makes the instance's mods folder match the client for (mc, loader).
 // Mods installed by an earlier run that are no longer wanted are removed.
-// It never fails because a manual component is missing: it logs where to get
-// it and installs the rest. dropDir is where manual jars are looked up.
-func Install(ctx context.Context, h *dl.Client, dropDir, gameDir, mc, loader string, rep Reporter) error {
+func Install(ctx context.Context, h *dl.Client, gameDir, mc, loader string, rep Reporter) error {
 	t, ok := Find(mc, loader)
 	if !ok {
 		_ = Remove(gameDir)
 		if Known(mc) {
-			rep.Logf("Pioneers client: no build for Minecraft %s with %s yet", mc, loaderName(loader))
+			rep.Logf("Pioneers client: no build for Minecraft %s with %s yet (Fabric only for now)", mc, loaderName(loader))
 		} else {
 			rep.Logf("Pioneers client: not available for Minecraft %s", mc)
 		}
@@ -124,59 +157,14 @@ func Install(ctx context.Context, h *dl.Client, dropDir, gameDir, mc, loader str
 	}
 	var items []dl.Item
 	var want []string
-	var missing []Component
 	for _, c := range t.Components {
-		if c.Manual {
-			if src := findManual(dropDir, c.ID); src != "" {
-				if err := copyFile(src, filepath.Join(mods, c.File)); err != nil {
-					return err
-				}
-				want = append(want, c.File)
-			} else {
-				missing = append(missing, c)
-			}
-			continue
-		}
 		items = append(items, dl.Item{URL: c.URL, Path: filepath.Join(mods, c.File), SHA1: c.SHA1, Size: c.Size})
 		want = append(want, c.File)
-	}
-	// The coloured lighting mod cannot load without every manual dependency,
-	// so skip it (and say so) rather than leave an instance that crashes.
-	if len(missing) > 0 {
-		items, want = dropDependents(items, want, t, mods)
-		for _, c := range missing {
-			rep.Logf("Pioneers client: %s is needed for coloured lighting. Download it from %s and put the jar in %s, then launch again.",
-				c.ID, c.Homepage, dropDir)
-		}
 	}
 	if err := h.Fetch(ctx, items, nil); err != nil {
 		return fmt.Errorf("pioneers client: %w", err)
 	}
 	return writeState(mods, want, t)
-}
-
-// dropDependents removes components that need a missing manual mod.
-func dropDependents(items []dl.Item, want []string, t Target, mods string) ([]dl.Item, []string) {
-	skip := map[string]bool{}
-	for _, c := range t.Components {
-		if c.ID == "luxvoxy" {
-			skip[filepath.Join(mods, c.File)] = true
-			skip[c.File] = true
-		}
-	}
-	var i2 []dl.Item
-	for _, it := range items {
-		if !skip[it.Path] {
-			i2 = append(i2, it)
-		}
-	}
-	var w2 []string
-	for _, f := range want {
-		if !skip[f] {
-			w2 = append(w2, f)
-		}
-	}
-	return i2, w2
 }
 
 func writeState(mods string, want []string, t Target) error {
@@ -202,25 +190,6 @@ func writeState(mods string, want []string, t Target) error {
 	sort.Strings(want)
 	b, _ := json.Marshal(state{Files: want})
 	return os.WriteFile(filepath.Join(mods, stateFile), b, 0o644)
-}
-
-func findManual(dir, id string) string {
-	ents, _ := os.ReadDir(dir)
-	for _, e := range ents {
-		n := strings.ToLower(e.Name())
-		if !e.IsDir() && strings.HasPrefix(n, id) && strings.HasSuffix(n, ".jar") {
-			return filepath.Join(dir, e.Name())
-		}
-	}
-	return ""
-}
-
-func copyFile(src, dst string) error {
-	b, err := os.ReadFile(src)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(dst, b, 0o644)
 }
 
 func loaderName(l string) string {

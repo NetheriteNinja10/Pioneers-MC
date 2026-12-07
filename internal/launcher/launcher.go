@@ -280,7 +280,7 @@ func (l *Launcher) Prepare(ctx context.Context, in *instance.Instance, rep task.
 	// 3b. Pioneers client mods (or removal of them when switched off).
 	if in.UseClient() {
 		rep.Stage("Installing Pioneers client")
-		if err := client.Install(ctx, l.HTTP, filepath.Join(l.Dirs.Root, "client"), gameDir, in.MCVersion, in.Loader, rep); err != nil {
+		if err := client.Install(ctx, l.HTTP, gameDir, in.MCVersion, in.Loader, rep); err != nil {
 			return nil, err
 		}
 	} else if err := client.Remove(gameDir); err != nil {
