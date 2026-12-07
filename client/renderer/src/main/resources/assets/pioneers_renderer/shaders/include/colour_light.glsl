@@ -29,6 +29,7 @@ vec4 pr_sample(vec3 p, out float moving) {
 
 // Sky: pr_skyTint.rgb multiplies the sky part of the light map, .a is how strongly shadows darken it (0 = off).
 // pr_sunDir.xyz points at the main light (sun or moon), .w is how far a shadow ray travels in blocks.
+uniform sampler3D pr_filter;  // per block: glass tint (rgb), only read where pr_shade marks glass
 uniform sampler3D pr_shade;   // per block: how much of the light it stops, 0..1
 uniform vec4 pr_skyTint;
 uniform vec4 pr_sunDir;
@@ -38,8 +39,8 @@ uniform vec4 pr_casters[64];  // entity boxes: minimum corner, maximum corner, r
 uniform int pr_casterCount;
 
 // How much of a ray survives the entity boxes it passes through.
-float pr_casterTransmit(vec3 origin, vec3 dir, float maxDist) {
-    float transmit = 1.0;
+vec3 pr_casterTransmit(vec3 origin, vec3 dir, float maxDist) {
+    vec3 transmit = vec3(1.0);
     vec3 inv = 1.0 / (dir + vec3(1e-6));
     for (int i = 0; i < pr_casterCount; i++) {
         vec3 t0 = (pr_casters[i * 2].xyz - origin) * inv;
@@ -54,7 +55,7 @@ float pr_casterTransmit(vec3 origin, vec3 dir, float maxDist) {
 }
 
 // Walks a ray through the shade volume (one cell per block, Amanatides and Woo) and returns how much light is left.
-float pr_trace(vec3 origin, vec3 dir, float maxDist) {
+vec3 pr_trace(vec3 origin, vec3 dir, float maxDist) {
     vec3 size = vec3(textureSize(pr_shade, 0));
     vec3 q = origin + pr_staticOffset;
     ivec3 cell = ivec3(floor(q));
@@ -62,7 +63,7 @@ float pr_trace(vec3 origin, vec3 dir, float maxDist) {
     vec3 inv = 1.0 / (abs(dir) + 1e-6);
     vec3 next = mix(q - vec3(cell), vec3(cell) + 1.0 - q, greaterThan(dir, vec3(0.0)));
     vec3 tMax = next * inv;
-    float transmit = pr_casterTransmit(origin, dir, maxDist);
+    vec3 transmit = pr_casterTransmit(origin, dir, maxDist);
     for (int i = 0; i < 128; i++) {
         float t;
         if (tMax.x < tMax.y && tMax.x < tMax.z) { cell.x += stp.x; t = tMax.x; tMax.x += inv.x; }
@@ -72,8 +73,11 @@ float pr_trace(vec3 origin, vec3 dir, float maxDist) {
         vec3 rel = origin + dir * t;
         // past what the volume holds, everything counts as open sky
         if (abs(rel.y) > pr_range.w || max(abs(rel.x), abs(rel.z)) > pr_range.y) break;
-        transmit *= 1.0 - texelFetch(pr_shade, ivec3(mod(vec3(cell), size)), 0).r;
-        if (transmit < 0.04) return 0.0;
+        ivec3 at = ivec3(mod(vec3(cell), size));
+        float blocked = texelFetch(pr_shade, at, 0).r;
+        if (blocked > 0.02) transmit *= 1.0 - blocked;
+        else if (blocked > 0.0) transmit *= texelFetch(pr_filter, at, 0).rgb;
+        if (max(transmit.r, max(transmit.g, transmit.b)) < 0.04) return vec3(0.0);
     }
     return transmit;
 }
@@ -83,17 +87,17 @@ float pr_noise(vec2 seed) {
 }
 
 // How much of the main light reaches p (relative to the camera) on a surface facing normal: 0 shadowed, 1 lit.
-float pr_sunVisibility(vec3 p, vec3 normal, vec2 seed) {
+vec3 pr_sunVisibility(vec3 p, vec3 normal, vec2 seed) {
     vec3 light = normalize(pr_sunDir.xyz);
     float facing = smoothstep(-0.02, 0.25, dot(normal, light));
-    if (facing <= 0.0) return 0.0;
+    if (facing <= 0.0) return vec3(0.0);
     vec3 origin = p + normal * 0.05;
     int rays = max(pr_shadowRays, 1);
     if (rays == 1) return facing * pr_trace(origin, light, pr_sunDir.w);
     vec3 a = normalize(cross(light, abs(light.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
     vec3 b = cross(light, a);
     float turn = pr_noise(seed);
-    float lit = 0.0;
+    vec3 lit = vec3(0.0);
     for (int r = 0; r < rays; r++) {
         float angle = 6.2831853 * fract(turn + float(r) * 0.61803399);
         float spread = 0.05 * sqrt((float(r) + 0.5) / float(rays));
@@ -117,7 +121,7 @@ vec3 pr_combine(vec3 full, vec3 zero, vec4 tint, vec3 skyScale) {
 vec3 pr_skyScale(vec3 p, vec3 normal, float skyLevel, vec2 seed) {
     vec3 scale = pr_skyTint.rgb;
     if (pr_skyTint.a > 0.0 && skyLevel > 0.05) {
-        float visible = pr_sunVisibility(p, normal, seed);
+        vec3 visible = pr_sunVisibility(p, normal, seed);
         scale *= 1.0 - pr_skyTint.a * skyLevel * (1.0 - visible);
     }
     return scale;

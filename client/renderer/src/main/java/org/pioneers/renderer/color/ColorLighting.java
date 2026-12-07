@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casters, casterCount;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casters, casterCount, water, waterConfig, skyColor;
         int[] samplers;
     }
 
@@ -70,7 +70,7 @@ public final class ColorLighting {
             return;
         }
         camera = cameraPosition;
-        SkyState.update(current, partialTick);
+        SkyState.update(current, cameraPosition, partialTick);
         new Matrix3f().rotation(rotation).get(VIEW_TO_WORLD);
         int range = ColorConfig.settings.rangeChunks;
         if (fixedLight != null && fixedLight.sectionsWide != range * 2) close();
@@ -161,11 +161,37 @@ public final class ColorLighting {
             GL20.glUniform4f(known.sunDirection, SkyState.LIGHT_DIRECTION[0], SkyState.LIGHT_DIRECTION[1],
                     SkyState.LIGHT_DIRECTION[2], distance);
         }
+        if (known.water >= 0) GL20.glUniform4fv(known.water, waterUv());
+        if (known.waterConfig >= 0) {
+            GL20.glUniform4f(known.waterConfig, config.water ? 1 : 0, (float) (System.nanoTime() / 1.0e9 % 4000.0),
+                    config.waterStrength, 0);
+        }
+        if (known.skyColor >= 0) GL20.glUniform3f(known.skyColor, SkyState.SKY_COLOR[0], SkyState.SKY_COLOR[1], SkyState.SKY_COLOR[2]);
         if (known.shadowRays >= 0) GL20.glUniform1i(known.shadowRays, config.shadowRays);
         if (known.casterCount >= 0) GL20.glUniform1i(known.casterCount, shadows ? Casters.count : 0);
         if (known.casters >= 0 && shadows && Casters.count > 0) {
             GL20.glUniform4fv(known.casters, java.util.Arrays.copyOf(Casters.BOXES, Casters.count * 8));
         }
+    }
+
+    private static float[] waterBounds;
+
+    /** Where the still and flowing water sprites sit in the block atlas, so the shader can tell water apart. */
+    private static float[] waterUv() {
+        if (waterBounds == null) {
+            var atlas = Minecraft.getInstance().getModelManager()
+                    .getAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
+            waterBounds = new float[8];
+            String[] names = {"block/water_still", "block/water_flow"};
+            for (int i = 0; i < 2; i++) {
+                var sprite = atlas.getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace(names[i]));
+                waterBounds[i * 4] = sprite.getU0();
+                waterBounds[i * 4 + 1] = sprite.getV0();
+                waterBounds[i * 4 + 2] = sprite.getU1();
+                waterBounds[i * 4 + 3] = sprite.getV1();
+            }
+        }
+        return waterBounds;
     }
 
     private static double wrap(double value, int size) {
@@ -193,6 +219,9 @@ public final class ColorLighting {
         found.skyTint = GL20.glGetUniformLocation(program, "pr_skyTint");
         found.sunDirection = GL20.glGetUniformLocation(program, "pr_sunDir");
         found.shadowRays = GL20.glGetUniformLocation(program, "pr_shadowRays");
+        found.water = GL20.glGetUniformLocation(program, "pr_water");
+        found.waterConfig = GL20.glGetUniformLocation(program, "pr_waterCfg");
+        found.skyColor = GL20.glGetUniformLocation(program, "pr_skyColor");
         found.casters = GL20.glGetUniformLocation(program, "pr_casters");
         found.casterCount = GL20.glGetUniformLocation(program, "pr_casterCount");
         return found;
@@ -221,6 +250,7 @@ public final class ColorLighting {
 
     /** The colours or levels changed. */
     public static void refresh() {
+        waterBounds = null;
         LightProps.invalidate();
         cells.forgetStates();
         if (fixedLight != null) fixedLight.refresh();

@@ -89,7 +89,8 @@ public final class Cells {
             // a modded block that needs a real world to answer: treat it as clear
         }
         int filter = LightProps.filter(block).color();
-        int shade = opacity >= 15 ? 255 : block instanceof net.minecraft.world.level.block.LeavesBlock ? 150 : 0;
+        int shade = opacity >= 15 ? 255 : block instanceof net.minecraft.world.level.block.LeavesBlock ? 150
+                : filter != 0xFFFFFF ? 2 : 0; // 2: tinted glass, the shader looks its colour up
         return new Cell(emission, color, opacity, closed, filter, shade);
     }
 

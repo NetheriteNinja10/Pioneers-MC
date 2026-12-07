@@ -38,6 +38,9 @@ public final class RenderConfig {
         /** Atmospheric haze, warmed towards the sun. */
         public boolean fog = true;
         public float fogStrength = 1.0f;
+        /** Water: waves, fresnel sky reflection and sun glints. */
+        public boolean water = true;
+        public float waterStrength = 1.0f;
         /** Tone mapping and colour grading. */
         public boolean grading = true;
         public float exposure = 1.0f;

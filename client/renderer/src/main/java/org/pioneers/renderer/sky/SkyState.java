@@ -19,6 +19,8 @@ public final class SkyState {
     /** Sun elevation, -1 to 1, for effects that follow the sun. */
     public static float sunHeight;
     public static boolean hasSky;
+    /** The colour of the sky overhead, for reflections. */
+    public static final float[] SKY_COLOR = {0.5f, 0.7f, 1f};
 
     private static final float[] NOON = {1.00f, 0.98f, 0.93f};
     private static final float[] HORIZON = {1.00f, 0.62f, 0.38f};
@@ -27,7 +29,11 @@ public final class SkyState {
     private SkyState() {
     }
 
-    public static void update(ClientLevel level, float partialTick) {
+    public static void update(ClientLevel level, net.minecraft.world.phys.Vec3 camera, float partialTick) {
+        net.minecraft.world.phys.Vec3 overhead = level.getSkyColor(camera, partialTick);
+        SKY_COLOR[0] = (float) overhead.x;
+        SKY_COLOR[1] = (float) overhead.y;
+        SKY_COLOR[2] = (float) overhead.z;
         hasSky = level.dimensionType().hasSkyLight() && !level.dimensionType().hasFixedTime();
         TINT[0] = TINT[1] = TINT[2] = 1;
         strength = 0;
