@@ -36,6 +36,9 @@ Both also get the Pioneers renderer.
 Other versions and loaders accept the option but install nothing yet. Turning it off removes only the mods the client
 installed.
 
+On Fabric (1.21.1, 1.21.11, 26.3) it also installs the Pioneers utility mod: HUDs, crosshair, hit reach indicator,
+mace and spear effects, custom shield image and more, from a menu on the pause screen. Its optimizers are off by default.
+
 On 1.21.1 (Fabric, NeoForge) and Forge 1.20.1 it also installs the Pioneers renderer (coloured light, shadows, sky, fog, water), built in the
 [Pioneers-MC-Mods](https://github.com/NetheriteNinja10/Pioneers-MC-Mods) repo and downloaded from its releases. Ports to
 1.21.11 and 26.3 are still to do. The Forge 1.20.1 build has only been run in a dev client, and without Sodium it uses
