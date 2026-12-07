@@ -1,8 +1,0 @@
-/gamemode creative
-/time set 18000
-/tp @s 0 -57 0 -90 10
-wait 20
-screen editor
-wait 30
-shot m2_editor
-quit
