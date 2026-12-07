@@ -5,7 +5,7 @@ Build: `cargo build --release` -> target/release/pioneers-mc.exe; test: `cargo t
 Isolate data with `PIONEERS_HOME=<dir>` or `--home`. Rust is in %USERPROFILE%\.cargo\bin (not on PATH).
 
 ## Pending
-- Release: merge, then `git tag v0.1.0 && git push origin v0.1.0` (workflow publishes). Remote: NetheriteNinja10/Pioneers-MC.
+- Release: merge, then `git tag vX.Y.Z && git push origin vX.Y.Z` (workflow publishes). Remote: NetheriteNinja10/Pioneers-MC.
 - Real EULA text for eula/EULA.txt (placeholder now).
 - Microsoft sign-in not implemented (offline mode only); needs Azure client ID from owner.
 

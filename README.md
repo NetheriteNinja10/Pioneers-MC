@@ -172,7 +172,7 @@ eula/EULA.txt        EULA text, built into the binary
   game starts in offline mode with a player name you choose. Online-mode
   servers will reject it. You must own Minecraft.
 - **The Rust version has only been run on Windows** (x86-64), where 1.21.1 Fabric was launched with it from
-  already-downloaded files. Linux and macOS have not been run, and downloading (game, Java, loaders, mods, packs)
+  already-downloaded files. Linux and macOS builds pass the automated tests but their window has never been opened, and downloading (game, Java, loaders, mods, packs)
   has only been tested against a local mock server since the rewrite.
 - Apple-silicon/ARM with old LWJGL 2 versions (1.8.9, 1.12.2, b1.7.3)
   depends on Java/LWJGL availability for that platform.
