@@ -7,6 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
@@ -22,7 +24,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, sunDirection;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse;
         int[] samplers;
     }
 
@@ -38,6 +40,8 @@ public final class ColorLighting {
     private static boolean inHand;
     private static boolean active;
     private static Vec3 camera = Vec3.ZERO;
+    /** Camera orientation: view space to world space, for geometry that is drawn in view space (the hand). */
+    private static final float[] VIEW_TO_WORLD = new float[9];
 
     private ColorLighting() {
     }
@@ -47,7 +51,7 @@ public final class ColorLighting {
     }
 
     /** Before the level is drawn. */
-    public static void frameStart(Vec3 cameraPosition, float partialTick) {
+    public static void frameStart(Vec3 cameraPosition, Quaternionf rotation, float partialTick) {
         inWorld = true;
         active = false;
         ClientLevel current = Minecraft.getInstance().level;
@@ -60,6 +64,7 @@ public final class ColorLighting {
             return;
         }
         camera = cameraPosition;
+        new Matrix3f().rotation(rotation).get(VIEW_TO_WORLD);
         int range = ColorConfig.settings.rangeChunks;
         if (fixedLight != null && fixedLight.sectionsWide != range * 2) close();
         if (fixedLight == null) {
@@ -133,6 +138,7 @@ public final class ColorLighting {
             GL20.glUniform4f(known.range, reach - 16, reach, fixedLight.reachY() - 12, fixedLight.reachY());
         }
         if (known.strength >= 0) GL20.glUniform1f(known.strength, ColorConfig.settings.strength);
+        if (known.viewInverse >= 0) GL20.glUniformMatrix3fv(known.viewInverse, false, VIEW_TO_WORLD);
     }
 
     private static double wrap(double value, int size) {
@@ -155,7 +161,7 @@ public final class ColorLighting {
         found.dynamicOffset = GL20.glGetUniformLocation(program, "pr_dynamicOffset");
         found.range = GL20.glGetUniformLocation(program, "pr_range");
         found.strength = GL20.glGetUniformLocation(program, "pr_strength");
-        found.sunDirection = GL20.glGetUniformLocation(program, "pr_sunDir");
+        found.viewInverse = GL20.glGetUniformLocation(program, "pr_viewToWorld");
         return found;
     }
 

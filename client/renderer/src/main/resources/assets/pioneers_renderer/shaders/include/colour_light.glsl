@@ -32,3 +32,22 @@ vec3 pr_recolor(vec3 full, vec3 zero, vec4 tint) {
     vec3 added = max(full - zero, vec3(0.0));
     return mix(full, zero + max(added.r, max(added.g, added.b)) * tint.rgb, tint.a);
 }
+
+uniform mat3 pr_viewToWorld;  // first person hand: its geometry is in view space
+
+// Replaces vanilla's light map fetch in entity, particle and item shaders. Vertex positions are relative to the camera.
+vec4 pr_lightmap(sampler2D map, ivec2 uv2, vec3 position) {
+    vec4 full = texelFetch(map, uv2 / 16, 0);
+    if (pr_mode.x == 0) return full;
+    vec3 p = pr_mode.z != 0 ? pr_viewToWorld * position : position;
+    float moving;
+    vec4 tint = pr_sample(p, moving);
+    if (moving > 0.0) {
+        uv2.x = max(uv2.x, int(moving * 15.0 + 0.5) * 16);
+        full = texelFetch(map, uv2 / 16, 0);
+    }
+    if (tint.a > 0.0) {
+        full.rgb = pr_recolor(full.rgb, texelFetch(map, ivec2(0, uv2.y / 16), 0).rgb, tint);
+    }
+    return full;
+}

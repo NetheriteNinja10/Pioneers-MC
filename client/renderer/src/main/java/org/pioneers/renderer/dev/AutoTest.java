@@ -71,14 +71,16 @@ public final class AutoTest {
         String step = STEPS.poll();
         if (step == null) return;
         PioneersRenderer.LOGGER.info("autotest: {}", step);
-        if (step.equals("log hide gui")) {
+        if (step.equals("clear chat")) {
+            mc.gui.getChat().clearMessages(true);
+            mc.options.hideGui = false;
+        } else if (step.equals("log hide gui")) {
             mc.options.hideGui = true;
         } else if (step.startsWith("/")) {
             mc.player.connection.sendCommand(step.substring(1));
         } else if (step.startsWith("wait ")) {
             waiting = Integer.parseInt(step.substring(5).strip());
         } else if (step.startsWith("shot ")) {
-            mc.options.hideGui = true;
             String name = step.substring(5).strip() + ".png";
             Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), msg -> PioneersRenderer.LOGGER
                     .info("autotest: screenshot {}", msg.getString()));
@@ -91,7 +93,7 @@ public final class AutoTest {
 
     private static void create(Minecraft mc) {
         String name = "pr_test_" + System.currentTimeMillis();
-        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.EASY, true,
                 new GameRules(), WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, WorldOptions.defaultWithRandomSeed(),
                 registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT)

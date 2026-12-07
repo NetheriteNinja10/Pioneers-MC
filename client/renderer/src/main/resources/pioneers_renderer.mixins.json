@@ -6,6 +6,9 @@
     "GameRendererMixin",
     "LevelChunkMixin",
     "LevelRendererMixin",
+    "ProgramMixin",
+    "ShaderInstanceMixin",
+    "SodiumGlProgramMixin",
     "SpriteContentsAccessor",
     "SodiumChunkRendererMixin",
     "SodiumShaderLoaderMixin"
