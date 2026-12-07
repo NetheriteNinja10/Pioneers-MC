@@ -33,8 +33,9 @@ installs Fabric API, Sodium, Lithium, FerriteCore and Entity Culling, each pinne
 SHA-1 checked. Other loaders accept the option but install nothing yet. Turning it off removes only the mods the
 client installed.
 
-On 1.21.1 it also installs the Pioneers renderer (`client/renderer`: coloured light, shadows, sky, fog, water),
-hosted as a release asset. Ports to 1.21.11 and 26.3 are still to do. `client/luxvoxy` is the earlier NeoForge code.
+On 1.21.1 it also installs the Pioneers renderer (coloured light, shadows, sky, fog, water), built in the
+[Pioneers-MC-Mods](https://github.com/NetheriteNinja10/Pioneers-MC-Mods) repo and downloaded from its releases. Ports to
+1.21.11 and 26.3 are still to do.
 
 ## Install
 

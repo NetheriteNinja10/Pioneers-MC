@@ -1,4 +1,9 @@
-First public build of Pioneers MC, a lightweight Minecraft launcher (one ~7 MB file, no installer runtime needed).
+Pioneers MC, a lightweight Minecraft launcher (one ~7 MB file, no installer runtime needed).
+
+## New in 0.2.0
+- **Pioneers client**: new instances can install a pinned, hash-checked performance set (Sodium, Lithium, FerriteCore, Entity Culling, Fabric API) on Fabric 1.21.1, 1.21.11 and 26.3, plus the **Pioneers renderer** (coloured light, shadows, sky, fog, water) on 1.21.1. On by default; untick it when creating an instance, or later in its settings (`create --no-client` on the CLI).
+- **Instance icons**: pick an image in an instance's settings.
+- Fixed a Windows path bug in the test suite.
 
 ## Download
 Pick the file for your system:
