@@ -30,12 +30,15 @@ Mojang's manifest can be chosen with "Show all versions" but is untested.
 New instances have **Use the Pioneers client** ticked by default (`create --no-client` or the checkbox to turn it
 off; it can be changed later in the instance settings). On **Fabric** for Minecraft 1.21.1, 1.21.11 and 26.3 it
 installs Fabric API, Sodium, Lithium, FerriteCore, Entity Culling and C2ME (plus ModernFix and Noisium on 1.21.1, the only version they exist for), each pinned to an exact Modrinth file and
-SHA-1 checked. Other loaders accept the option but install nothing yet. Turning it off removes only the mods the
-client installed.
+SHA-1 checked. **NeoForge 1.21.1** gets Sodium, Lithium, FerriteCore, Entity Culling, ModernFix, Noisium and C2ME, and
+**Forge 1.20.1** gets FerriteCore, Entity Culling, ModernFix and Noisium (Sodium and Lithium have no Forge 1.20.1 build).
+Other versions and loaders accept the option but install nothing yet. Turning it off removes only the mods the client
+installed.
 
 On 1.21.1 it also installs the Pioneers renderer (coloured light, shadows, sky, fog, water), built in the
 [Pioneers-MC-Mods](https://github.com/NetheriteNinja10/Pioneers-MC-Mods) repo and downloaded from its releases. Ports to
-1.21.11 and 26.3 are still to do.
+1.21.11 and 26.3 are still to do. NeoForge and Forge builds of the renderer exist in that repo but are not wired in
+here until they have a release.
 
 ## Modpacks, mods, jarmods and presets
 

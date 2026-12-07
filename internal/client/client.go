@@ -31,9 +31,10 @@ type Target struct {
 	Components []Component
 }
 
-// Targets is what the client contains: the Fabric performance set, every jar
-// pinned to an exact Modrinth file and verified by SHA-1. Other loaders get
-// nothing yet. Regenerate the pins when moving to newer mod versions.
+// Targets is what the client contains: the performance set per version and
+// loader, every jar pinned to an exact file and verified by SHA-1. Versions or
+// loaders with no entry get nothing. Regenerate the pins when moving to newer
+// mod versions.
 var Targets = []Target{
 	{MC: "1.21.1", Loader: "fabric", Components: []Component{
 		{ID: "fabric-api", File: "fabric-api-0.116.19+1.21.1.jar",
@@ -104,6 +105,46 @@ var Targets = []Target{
 			URL:  "https://cdn.modrinth.com/data/VSNURh3q/versions/uJXIGMNg/c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar",
 			SHA1: "de15fbe4ca4357271d07771f0d31507702d0ce27", Size: 4706917},
 	}},
+	// NeoForge 1.21.1. TODO: add pioneers-renderer-neoforge once its release exists.
+	{MC: "1.21.1", Loader: "neoforge", Components: []Component{
+		{ID: "sodium", File: "sodium-neoforge-0.8.13+mc1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/AANobbMI/versions/uMOpc5uV/sodium-neoforge-0.8.13%2Bmc1.21.1.jar",
+			SHA1: "1757289be21ed18db5b0d90703fa3db1b2de5693", Size: 1292934},
+		{ID: "lithium", File: "lithium-neoforge-0.15.4+mc1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/gvQqBUqZ/versions/DDUrRVCA/lithium-neoforge-0.15.4%2Bmc1.21.1.jar",
+			SHA1: "97212e45c963730bbfc7c44780df99317814c21b", Size: 774220},
+		{ID: "ferrite-core", File: "ferritecore-7.0.3-neoforge.jar",
+			URL:  "https://cdn.modrinth.com/data/uXXizFIs/versions/x7kQWVju/ferritecore-7.0.3-neoforge.jar",
+			SHA1: "9563692efb708b6b568df27a01ec52f6311928ef", Size: 121559},
+		{ID: "entityculling", File: "entityculling-neoforge-1.12.2-mc1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/8uamSG2K/entityculling-neoforge-1.12.2-mc1.21.1.jar",
+			SHA1: "c99da414f58cf75b97a9e6f0f688a12e3b6ae01b", Size: 1524256},
+		{ID: "modernfix", File: "modernfix-neoforge-5.28.0+mc1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/nmDcB62a/versions/bxqTIGhS/modernfix-neoforge-5.28.0%2Bmc1.21.1.jar",
+			SHA1: "394ceee6751bb4139972337828d6b2fb61272a85", Size: 643128},
+		{ID: "noisium", File: "noisium-neoforge-2.3.0+mc1.21-1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/KuNKN7d2/versions/nJBE6tif/noisium-neoforge-2.3.0%2Bmc1.21-1.21.1.jar",
+			SHA1: "1bea6b61378ba80f038256c4345d9ff3b67928c4", Size: 60296},
+		{ID: "c2me-neoforge", File: "c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar",
+			URL:  "https://cdn.modrinth.com/data/COlSi5iR/versions/VACgDPOc/c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar",
+			SHA1: "469497c209e77742a85020845a361851f14d99e2", Size: 3717706},
+	}},
+	// Forge 1.20.1: no Sodium or Lithium build exists, so the renderer runs on
+	// the vanilla renderer there. TODO: add pioneers-renderer-forge once released.
+	{MC: "1.20.1", Loader: "forge", Components: []Component{
+		{ID: "ferrite-core", File: "ferritecore-6.0.1-forge.jar",
+			URL:  "https://cdn.modrinth.com/data/uXXizFIs/versions/DG5Fn9Sz/ferritecore-6.0.1-forge.jar",
+			SHA1: "417fb6ce8f52abf40bd9d0390371790f9576f8ba", Size: 123034},
+		{ID: "entityculling", File: "entityculling-forge-1.12.2-mc1.20.1.jar",
+			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/emm9vBGn/entityculling-forge-1.12.2-mc1.20.1.jar",
+			SHA1: "f8f6564ad5a3861fbf6751438e8fd830c3da88d9", Size: 1529393},
+		{ID: "modernfix", File: "modernfix-forge-5.28.9+mc1.20.1.jar",
+			URL:  "https://cdn.modrinth.com/data/nmDcB62a/versions/bN1zN6sT/modernfix-forge-5.28.9%2Bmc1.20.1.jar",
+			SHA1: "3bc9424f39067142bea6852c33cd6e88d8e9adf9", Size: 1045690},
+		{ID: "noisium", File: "noisium-forge-2.3.0+mc1.20-1.20.1.jar",
+			URL:  "https://cdn.modrinth.com/data/KuNKN7d2/versions/gbYUKrDP/noisium-forge-2.3.0%2Bmc1.20-1.20.1.jar",
+			SHA1: "7da1cdf00c0ae5cad31e17f765f6ea021c8ac808", Size: 218152},
+	}},
 }
 
 // Known reports whether the client option applies to this version at all.
@@ -163,7 +204,7 @@ func Install(ctx context.Context, h *dl.Client, gameDir, mc, loader string, rep 
 	if !ok {
 		_ = Remove(gameDir)
 		if Known(mc) {
-			rep.Logf("Pioneers client: no build for Minecraft %s with %s yet (Fabric only for now)", mc, loaderName(loader))
+			rep.Logf("Pioneers client: no build for Minecraft %s with %s yet (Fabric, NeoForge and Forge builds exist for some versions)", mc, loaderName(loader))
 		} else {
 			rep.Logf("Pioneers client: not available for Minecraft %s", mc)
 		}
