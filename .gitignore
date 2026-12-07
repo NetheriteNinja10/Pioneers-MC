@@ -3,3 +3,5 @@
 /pioneers-mc.exe
 *.test
 pmc.exe
+client/renderer/run/
+run-*.log

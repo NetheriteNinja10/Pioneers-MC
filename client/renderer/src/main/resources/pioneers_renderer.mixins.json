@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "org.pioneers.renderer.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GameRendererMixin",
+    "LevelChunkMixin",
+    "LevelRendererMixin",
+    "SpriteContentsAccessor",
+    "SodiumChunkRendererMixin",
+    "SodiumShaderLoaderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

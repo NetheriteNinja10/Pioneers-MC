@@ -1,0 +1,211 @@
+package org.pioneers.renderer.color;
+
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL33;
+import org.lwjgl.opengl.GL45;
+import org.pioneers.renderer.PioneersRenderer;
+
+/**
+ * Owns the light volumes and hands them to every patched shader program. Render thread only.
+ * With nothing to show, the programs get a mode of zero and shade exactly as before.
+ */
+public final class ColorLighting {
+    /** Above anything Minecraft's state tracker or Sodium binds (Sodium uses 0 and 2). */
+    private static final int FIRST_UNIT = 24;
+
+    private static final class Program {
+        int mode, staticOffset, dynamicOffset, range, strength, sunDirection;
+        int[] samplers;
+    }
+
+    private static final Program UNPATCHED = new Program();
+    private static final Int2ObjectOpenHashMap<Program> PROGRAMS = new Int2ObjectOpenHashMap<>();
+
+    private static Cells cells = new Cells();
+    private static StaticVolume fixedLight;
+    private static DynamicVolume movingLight;
+    private static ClientLevel level;
+
+    private static boolean inWorld;
+    private static boolean inHand;
+    private static boolean active;
+    private static Vec3 camera = Vec3.ZERO;
+
+    private ColorLighting() {
+    }
+
+    private static boolean wanted() {
+        return !PioneersRenderer.DISABLED && ColorConfig.settings.enabled && Texture3d.supported();
+    }
+
+    /** Before the level is drawn. */
+    public static void frameStart(Vec3 cameraPosition, float partialTick) {
+        inWorld = true;
+        active = false;
+        ClientLevel current = Minecraft.getInstance().level;
+        if (current != level) {
+            close();
+            level = current;
+        }
+        if (current == null || !wanted()) {
+            if (fixedLight != null) close();
+            return;
+        }
+        camera = cameraPosition;
+        int range = ColorConfig.settings.rangeChunks;
+        if (fixedLight != null && fixedLight.sectionsWide != range * 2) close();
+        if (fixedLight == null) {
+            level = current;
+            fixedLight = new StaticVolume(cells, range);
+            movingLight = new DynamicVolume(cells, fixedLight::snapshot);
+        }
+        fixedLight.follow(SectionPos.posToSectionCoord(camera.x), SectionPos.posToSectionCoord(camera.y),
+                SectionPos.posToSectionCoord(camera.z));
+        fixedLight.takeSnapshots(current, 2_000_000L);
+        fixedLight.upload();
+        movingLight.frame(current, camera, partialTick, ColorConfig.settings.movingLights);
+
+        bind(FIRST_UNIT, fixedLight.light.id);
+        bind(FIRST_UNIT + 1, movingLight.texture.id);
+        bind(FIRST_UNIT + 2, fixedLight.filter.id);
+        bind(FIRST_UNIT + 3, fixedLight.coarse.id);
+        active = true;
+    }
+
+    public static void frameEnd() {
+        inWorld = false;
+    }
+
+    public static void handStart() {
+        inHand = true;
+    }
+
+    public static void handEnd() {
+        inHand = false;
+    }
+
+    private static void bind(int unit, int texture) {
+        GL33.glBindSampler(unit, 0);
+        GL45.glBindTextureUnit(unit, texture);
+    }
+
+    /**
+     * Called with the program bound. Uploads every time: in a large pack something else writes over these
+     * values between two draws of one frame. Samplers must be set even when off, or they would clash on unit 0.
+     */
+    public static void apply(int program) {
+        Program known = PROGRAMS.get(program);
+        if (known == null) {
+            known = inspect(program);
+            PROGRAMS.put(program, known);
+        }
+        if (known == UNPATCHED) return;
+        for (int i = 0; i < known.samplers.length; i++) {
+            if (known.samplers[i] >= 0) GL20.glUniform1i(known.samplers[i], FIRST_UNIT + i);
+        }
+        if (!active || !(inWorld || inHand)) {
+            GL30.glUniform4i(known.mode, 0, 0, 0, 0);
+            return;
+        }
+        GL30.glUniform4i(known.mode, 1, 0, inHand ? 1 : 0, 0);
+
+        int width = fixedLight.light.width, height = fixedLight.light.height;
+        if (known.staticOffset >= 0) {
+            GL20.glUniform3f(known.staticOffset, (float) wrap(camera.x, width), (float) wrap(camera.y, height),
+                    (float) wrap(camera.z, width));
+        }
+        if (known.dynamicOffset >= 0) {
+            GL20.glUniform3f(known.dynamicOffset, (float) (camera.x - movingLight.originX),
+                    (float) (camera.y - movingLight.originY), (float) (camera.z - movingLight.originZ));
+        }
+        if (known.range >= 0) {
+            // end inside the loaded chunks, so distant terrain drawn by Voxy meets plain light
+            float loaded = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 - 16;
+            float reach = Math.max(32, Math.min(fixedLight.reachXz(), loaded));
+            GL20.glUniform4f(known.range, reach - 16, reach, fixedLight.reachY() - 12, fixedLight.reachY());
+        }
+        if (known.strength >= 0) GL20.glUniform1f(known.strength, ColorConfig.settings.strength);
+    }
+
+    private static double wrap(double value, int size) {
+        double rest = value % size;
+        return rest < 0 ? rest + size : rest;
+    }
+
+    private static Program inspect(int program) {
+        int mode = GL20.glGetUniformLocation(program, "pr_mode");
+        if (mode < 0) return UNPATCHED;
+        Program found = new Program();
+        found.mode = mode;
+        found.samplers = new int[] {
+                GL20.glGetUniformLocation(program, "pr_static"),
+                GL20.glGetUniformLocation(program, "pr_dynamic"),
+                GL20.glGetUniformLocation(program, "pr_filter"),
+                GL20.glGetUniformLocation(program, "pr_coarse"),
+        };
+        found.staticOffset = GL20.glGetUniformLocation(program, "pr_staticOffset");
+        found.dynamicOffset = GL20.glGetUniformLocation(program, "pr_dynamicOffset");
+        found.range = GL20.glGetUniformLocation(program, "pr_range");
+        found.strength = GL20.glGetUniformLocation(program, "pr_strength");
+        found.sunDirection = GL20.glGetUniformLocation(program, "pr_sunDir");
+        return found;
+    }
+
+    /** A shader was compiled: program names may be reused. */
+    public static void programsChanged() {
+        PROGRAMS.clear();
+    }
+
+    /** A shader swapped its program: the number may have meant something else before. */
+    public static void forget(int program) {
+        PROGRAMS.remove(program);
+    }
+
+    public static void blockChanged(net.minecraft.world.level.Level where, BlockPos pos, BlockState before,
+            BlockState after) {
+        if (fixedLight != null && where == level && cells.index(before) != cells.index(after)) {
+            fixedLight.changed(SectionPos.asLong(pos));
+        }
+    }
+
+    public static void chunkLoaded(ClientLevel where, int x, int z) {
+        if (fixedLight != null && where == level) fixedLight.chunkLoaded(where, x, z);
+    }
+
+    /** The colours or levels changed. */
+    public static void refresh() {
+        LightProps.invalidate();
+        cells.forgetStates();
+        if (fixedLight != null) fixedLight.refresh();
+    }
+
+    public static void close() {
+        if (fixedLight == null && level == null) return;
+        if (fixedLight != null) {
+            movingLight.close();
+            fixedLight.close();
+            fixedLight = null;
+            movingLight = null;
+        }
+        cells = new Cells();
+        level = null;
+        active = false;
+    }
+
+    public static String status() {
+        if (fixedLight == null) return "off";
+        return "sections pending " + fixedLight.pending() + ", moving lights " + movingLight.lightCount();
+    }
+
+    public static boolean idle() {
+        return fixedLight != null && fixedLight.pending() == 0;
+    }
+}

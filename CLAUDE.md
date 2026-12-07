@@ -17,3 +17,12 @@ Go is installed at %LOCALAPPDATA%\Programs\go\bin (user PATH).
 - Game process must set WaitDelay or Stop can hang.
 - Task API returns `lines: []`, never null; UI poller discards stale responses on task change.
 - `pioneers-mc ui` skips the terminal EULA prompt (window shows its own).
+
+## Renderer mod (client/renderer)
+Fabric (Loom 1.19.4, Mojang mappings) client mod `pioneers_renderer`, MIT, written from scratch on top of Sodium. Milestones M1-M7 in the task brief; see git log for what is done.
+- Build: `cd client/renderer; ./gradlew build` -> build/libs/pioneers-renderer-*.jar. Loom 1.19 needs Gradle 9.8+ AND a Java 25 JVM to run Gradle (`unset JAVA_HOME` so the default JDK 25 is used); the mod itself compiles to Java 21 via toolchain.
+- Version pins live in client/renderer/gradle.properties (minecraft/loader/fabric api/sodium). Version-specific hooks are isolated in `compat/` and the two `Sodium*Mixin`s; shaders in assets/pioneers_renderer/shaders/.
+- Dev run: `./gradlew runClient` (game dir client/renderer/run). Scripted test session with screenshots: `./gradlew runClient -Pautotest=autotest/colour.txt` (dev/AutoTest.java creates a superflat creative world, runs the script lines, screenshots land in run/screenshots, `quit` exits). `-Pdisable` sets -Dpioneers.renderer.disable=true for before/after comparisons.
+- Sodium hooks: SodiumShaderLoaderMixin replaces `sodium:blocks/block_layer_opaque.{vsh,fsh}` with our terrain.{vsh,fsh}; SodiumChunkRendererMixin sets our uniforms/samplers (texture units 24+) after Sodium binds its program each pass.
+- Config: config/pioneers_renderer/. Editor key: `.` (period).
+- Not in client.go yet: the jar needs a public download URL + SHA-1 first (TODO comment in Targets).
