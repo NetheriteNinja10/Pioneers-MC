@@ -1,13 +1,16 @@
 # Pioneers MC
 
-A lightweight Minecraft launcher. One small static binary (~10 MB, no runtime,
-no Electron), a clean local web UI, and a CLI.
+A lightweight Minecraft launcher written in Rust. One small binary (~6 MB, no
+runtime, no Electron, no browser), a native window and a CLI. The window uses
+about 20 MB of memory (3-7 MB of it private).
 
 - **Unlimited instances** - an instance is just a folder with its own mods, worlds and settings.
 - **Automatic Java** - reads the Java version each Minecraft version needs (8 / 17 / 21 / 25) and downloads a matching Eclipse Temurin JRE. Nothing to install by hand.
 - **Mod loaders** - Fabric, Forge and NeoForge, offered per Minecraft version only where a build actually exists.
 - **Shared downloads** - libraries, assets and Java are stored once and shared by every instance.
 - **Installer** with an EULA gate (placeholder text for now, see below).
+- **Your window, your way** - opens at 40% of the display's width and height; set any other size, and put any
+  picture or animated GIF behind it.
 
 ## Supported versions
 
@@ -24,6 +27,18 @@ A "-" means that loader does not exist for that Minecraft version, so the
 launcher does not offer it. Availability is queried live from each loader's
 servers, so new builds show up without a launcher update. Any other version in
 Mojang's manifest can be chosen with "Show all versions" but is untested.
+
+## Window and background
+
+*Settings* has:
+
+- **Window size**: width and height, each a percentage of the display (`40%`, the default) or a number of pixels
+  (`900`). Pixels follow your display scaling. The smallest size is 460x270.
+- **Background**: a PNG, JPEG, BMP, WebP or GIF (animated GIFs play). The launcher keeps its own copy, so the
+  original can be moved or deleted. **Darken** keeps the text readable over bright pictures.
+
+An animated background costs some processor time (about 15% of one core in a large window on a scaled display).
+It pauses while the window is minimised and while a game is running. A still picture costs nothing.
 
 ## Pioneers client
 
@@ -71,7 +86,7 @@ Download the file for your system from the [Releases page](../../releases/latest
 installs if you accept:
 
 ```bash
-./install.sh            # Linux / macOS   (uses dist/ or builds with Go)
+./install.sh            # Linux / macOS   (uses dist/ or builds with Rust)
 ```
 
 ```powershell
@@ -118,25 +133,29 @@ Edit `.github/release-notes.md` first; it becomes the release description.
 ## Build
 
 ```bash
-go build ./cmd/pioneers-mc       # needs Go 1.24+, standard library only
-scripts/build.sh                 # all platforms into dist/
-go test ./...
+cargo build --release            # needs Rust, CMake and a C++ compiler
+cargo test
 ```
+
+The binary is `target/release/pioneers-mc`. The window toolkit (FLTK) is compiled from source. Linux also needs
+the X11, Xft, Pango and OpenGL development packages (the list is in `.github/workflows/release.yml`), and running
+it needs those libraries, which desktop distributions already have.
 
 ## How it works
 
 ```
-cmd/pioneers-mc      CLI entry point
-eula/                embedded EULA text + acceptance record
-internal/core        paths, config, endpoints
-internal/dl          parallel, hash-verifying, retrying downloader
-internal/mc          Mojang version JSON: rules, libraries, args, assets, natives, inheritance
-internal/javart      Temurin JRE download / extraction
-internal/loader      Fabric (+Legacy Fabric, Babric), Forge, NeoForge
-internal/instance    instance storage
-internal/launcher    prepare + launch orchestration, log formatting
-internal/ui          localhost web UI (token-protected) + embedded page
-internal/installer   `install` / `uninstall`
+src/main.rs          CLI entry point
+src/gui              native window (FLTK), dialogs, background
+src/core.rs          paths, config, small file helpers
+src/dl.rs            parallel, hash-verifying, retrying downloader
+src/mc               Mojang version JSON: rules, libraries, args, assets, natives, inheritance
+src/javart.rs        Temurin JRE download / extraction
+src/loader.rs        Fabric (+Legacy Fabric, Babric), Forge, NeoForge
+src/instance.rs      instance storage
+src/launcher         prepare + launch orchestration, jarmods, log formatting
+src/pack             Modrinth and CurseForge
+src/installer.rs     `install` / `uninstall`
+eula/EULA.txt        EULA text, built into the binary
 ```
 
 - Fabric-family loaders publish a ready-made version profile; the launcher
@@ -144,22 +163,17 @@ internal/installer   `install` / `uninstall`
 - Forge/NeoForge: the official installer runs headlessly. Pre-2017 Forge
   installers (1.8.9) have no command-line mode, so their install profile is
   applied directly.
-- The window is a local web page served on `127.0.0.1` (random port, per-run
-  token, Host check). It opens in an app-style window when a Chromium browser
-  is present, otherwise in your default browser.
+- Low memory: no async runtime and no local web server, downloads stream to disk, the console keeps 3000 lines,
+  and only one window-sized picture of the background is held (GIF frames are decoded from disk as they play).
 
 ## Known limitations (honest list)
 
 - **Offline accounts only.** Microsoft sign-in is not implemented yet; the
   game starts in offline mode with a player name you choose. Online-mode
   servers will reject it. You must own Minecraft.
-- **Tested on Linux x86-64.** Windows and macOS builds compile and the platform
-  code (shortcuts, folder opening, rules) is written for them, but they have not
-  been run. Apple-silicon/ARM with old LWJGL 2 versions (1.8.9, 1.12.2, b1.7.3)
+- **The Rust version has only been run on Windows** (x86-64), where 1.21.1 Fabric was launched with it from
+  already-downloaded files. Linux and macOS have not been run, and downloading (game, Java, loaders, mods, packs)
+  has only been tested against a local mock server since the rewrite.
+- Apple-silicon/ARM with old LWJGL 2 versions (1.8.9, 1.12.2, b1.7.3)
   depends on Java/LWJGL availability for that platform.
-- Launching was verified up to the game's own initialisation on every
-  version/loader above. In the headless test environment 1.8.9/1.12.2/b1.7.3
-  (LWJGL 2) cannot open a display and 26.3 cannot create a GL context, so
-  actual rendering of those was not confirmed.
-- No mod browser/downloader, no modpack import, no skins. Drop jars into the
-  instance's `mods` folder (the "Mods folder" button opens it).
+- No skins.

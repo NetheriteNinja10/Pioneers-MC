@@ -1,0 +1,51 @@
+// Pinned client components: an exact file, checked by SHA-1, for each version and loader.
+
+pub const TARGETS: &[Target] = &[
+    Target { mc: "1.21.1", loader: "fabric", components: &[
+        Component { id: "fabric-api", file: "fabric-api-0.116.19+1.21.1.jar", url: "https://cdn.modrinth.com/data/P7dR8mSH/versions/xAFIszFy/fabric-api-0.116.19%2B1.21.1.jar", sha1: "4f99f687dd94ef664b6c43f7ad038f1cf861e8cf", size: 2453994 },
+        Component { id: "sodium", file: "sodium-fabric-0.8.13+mc1.21.1.jar", url: "https://cdn.modrinth.com/data/AANobbMI/versions/SMxNOGZ6/sodium-fabric-0.8.13%2Bmc1.21.1.jar", sha1: "003c114c85ca88ef3362e018deb6aca0c682d6a1", size: 1574609 },
+        Component { id: "lithium", file: "lithium-fabric-0.15.4+mc1.21.1.jar", url: "https://cdn.modrinth.com/data/gvQqBUqZ/versions/N08Z8wog/lithium-fabric-0.15.4%2Bmc1.21.1.jar", sha1: "7d82a004403b7780d4443d8e40361a55cfd0ae63", size: 797454 },
+        Component { id: "ferrite-core", file: "ferritecore-7.0.3-fabric.jar", url: "https://cdn.modrinth.com/data/uXXizFIs/versions/sOzRw3CG/ferritecore-7.0.3-fabric.jar", sha1: "a8a6a34fcda177da2828cedef44e0e538cf78aad", size: 123450 },
+        Component { id: "entityculling", file: "entityculling-fabric-1.12.2-mc1.21.1.jar", url: "https://cdn.modrinth.com/data/NNAgCjsB/versions/sbniofKw/entityculling-fabric-1.12.2-mc1.21.1.jar", sha1: "720c5d1bc6cf06e0db8fdde8c8f95fa22c49e86b", size: 1533920 },
+        Component { id: "pioneers-renderer", file: "pioneers-renderer-0.4.0-mc1.21.1.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.4.0/pioneers-renderer-0.4.0-mc1.21.1.jar", sha1: "f3f5a7ec45d8847c1d32a4a2e0d78f842e50cb66", size: 199385 },
+        Component { id: "modernfix", file: "modernfix-fabric-5.25.1+mc1.21.1.jar", url: "https://cdn.modrinth.com/data/nmDcB62a/versions/NnNX8LBn/modernfix-fabric-5.25.1%2Bmc1.21.1.jar", sha1: "4ab39e9c736e7204146792c545ec5b29fc0a3872", size: 471258 },
+        Component { id: "noisium", file: "noisium-fabric-2.3.0+mc1.21-1.21.1.jar", url: "https://cdn.modrinth.com/data/KuNKN7d2/versions/4sGQgiu2/noisium-fabric-2.3.0%2Bmc1.21-1.21.1.jar", sha1: "642a672cfc60ff1e1262a39d7e160b1381c5120c", size: 216183 },
+        Component { id: "c2me-fabric", file: "c2me-fabric-mc1.21.1-0.4.0-alpha.0.30.jar", url: "https://cdn.modrinth.com/data/VSNURh3q/versions/KxcgERSN/c2me-fabric-mc1.21.1-0.4.0-alpha.0.30.jar", sha1: "7ce266eb1d7ff617751ed1f0ebb203662ed641b3", size: 3810456 },
+        Component { id: "pioneers-utility", file: "pioneers-utility-0.1.0-mc1.21.1.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.1.0/pioneers-utility-0.1.0-mc1.21.1.jar", sha1: "772d3996136fc66282ffdb8c40e99c14b33a9f47", size: 171761 },
+    ] },
+    Target { mc: "1.21.11", loader: "fabric", components: &[
+        Component { id: "fabric-api", file: "fabric-api-0.141.7+1.21.11.jar", url: "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar", sha1: "e5805026aba354802b6117cc69ec483650909a73", size: 2426111 },
+        Component { id: "sodium", file: "sodium-fabric-0.8.14+mc1.21.11.jar", url: "https://cdn.modrinth.com/data/AANobbMI/versions/rkdTcxoT/sodium-fabric-0.8.14%2Bmc1.21.11.jar", sha1: "4a8733fe544168068d12fa94b2ab03e6c0c7bf91", size: 1909150 },
+        Component { id: "lithium", file: "lithium-fabric-0.21.4+mc1.21.11.jar", url: "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar", sha1: "203bdcb26e97b3217b045e1182651a7d7b6462ec", size: 900462 },
+        Component { id: "ferrite-core", file: "ferritecore-8.2.0-fabric.jar", url: "https://cdn.modrinth.com/data/uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar", sha1: "c2e2f5e008f5bc9f401dfad8ca94909917006b65", size: 80138 },
+        Component { id: "entityculling", file: "entityculling-fabric-1.12.2-mc1.21.11.jar", url: "https://cdn.modrinth.com/data/NNAgCjsB/versions/bTu42fvx/entityculling-fabric-1.12.2-mc1.21.11.jar", sha1: "6e3ea8f9c8bc14ac91328314f4b270b6cf6927ab", size: 1543912 },
+        Component { id: "c2me-fabric", file: "c2me-fabric-mc1.21.11-0.3.6.0.0.jar", url: "https://cdn.modrinth.com/data/VSNURh3q/versions/olrVZpJd/c2me-fabric-mc1.21.11-0.3.6.0.0.jar", sha1: "587f9a3d9e4591e8e1a1c3eda61ed2f7bfa5dc46", size: 4687147 },
+        Component { id: "pioneers-utility", file: "pioneers-utility-0.1.0-mc1.21.11.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.1.0/pioneers-utility-0.1.0-mc1.21.11.jar", sha1: "f309575f48d7712d86a4cf265d1cfc9d315ea464", size: 174243 },
+    ] },
+    Target { mc: "26.3", loader: "fabric", components: &[
+        Component { id: "fabric-api", file: "fabric-api-0.169.0+26.3.jar", url: "https://cdn.modrinth.com/data/P7dR8mSH/versions/nhe4QKNC/fabric-api-0.169.0%2B26.3.jar", sha1: "c44058a55280aea963774abe2861bdb21a22620f", size: 1830910 },
+        Component { id: "sodium", file: "sodium-fabric-0.9.3+mc26.3.jar", url: "https://cdn.modrinth.com/data/AANobbMI/versions/tFcTKXDx/sodium-fabric-0.9.3%2Bmc26.3.jar", sha1: "818009279d57d8c8c4fa814e685e7c9122f7677f", size: 1914989 },
+        Component { id: "lithium", file: "lithium-fabric-0.26.5+mc26.3.jar", url: "https://cdn.modrinth.com/data/gvQqBUqZ/versions/rdd6X1L9/lithium-fabric-0.26.5%2Bmc26.3.jar", sha1: "ea61a6f4b777b6ed9fad82fae361fd72ead710ec", size: 924082 },
+        Component { id: "ferrite-core", file: "ferritecore-9.0.0-fabric.jar", url: "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar", sha1: "eac76ff0f3753422c61b2c44487d0d195d88d4bc", size: 72677 },
+        Component { id: "entityculling", file: "entityculling-fabric-1.12.2-mc26.3.jar", url: "https://cdn.modrinth.com/data/NNAgCjsB/versions/42iHT1ru/entityculling-fabric-1.12.2-mc26.3.jar", sha1: "56c3a85e1e665526861a701e6fcd0d65e922dd11", size: 1522839 },
+        Component { id: "c2me-fabric", file: "c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar", url: "https://cdn.modrinth.com/data/VSNURh3q/versions/uJXIGMNg/c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar", sha1: "de15fbe4ca4357271d07771f0d31507702d0ce27", size: 4706917 },
+        Component { id: "pioneers-utility", file: "pioneers-utility-0.1.0-mc26.3.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.1.0/pioneers-utility-0.1.0-mc26.3.jar", sha1: "c1757c38ab2f5561349c84bbc5e3a7faa598375c", size: 176014 },
+    ] },
+    Target { mc: "1.21.1", loader: "neoforge", components: &[
+        Component { id: "sodium", file: "sodium-neoforge-0.8.13+mc1.21.1.jar", url: "https://cdn.modrinth.com/data/AANobbMI/versions/uMOpc5uV/sodium-neoforge-0.8.13%2Bmc1.21.1.jar", sha1: "1757289be21ed18db5b0d90703fa3db1b2de5693", size: 1292934 },
+        Component { id: "lithium", file: "lithium-neoforge-0.15.4+mc1.21.1.jar", url: "https://cdn.modrinth.com/data/gvQqBUqZ/versions/DDUrRVCA/lithium-neoforge-0.15.4%2Bmc1.21.1.jar", sha1: "97212e45c963730bbfc7c44780df99317814c21b", size: 774220 },
+        Component { id: "ferrite-core", file: "ferritecore-7.0.3-neoforge.jar", url: "https://cdn.modrinth.com/data/uXXizFIs/versions/x7kQWVju/ferritecore-7.0.3-neoforge.jar", sha1: "9563692efb708b6b568df27a01ec52f6311928ef", size: 121559 },
+        Component { id: "entityculling", file: "entityculling-neoforge-1.12.2-mc1.21.1.jar", url: "https://cdn.modrinth.com/data/NNAgCjsB/versions/8uamSG2K/entityculling-neoforge-1.12.2-mc1.21.1.jar", sha1: "c99da414f58cf75b97a9e6f0f688a12e3b6ae01b", size: 1524256 },
+        Component { id: "modernfix", file: "modernfix-neoforge-5.28.0+mc1.21.1.jar", url: "https://cdn.modrinth.com/data/nmDcB62a/versions/bxqTIGhS/modernfix-neoforge-5.28.0%2Bmc1.21.1.jar", sha1: "394ceee6751bb4139972337828d6b2fb61272a85", size: 643128 },
+        Component { id: "noisium", file: "noisium-neoforge-2.3.0+mc1.21-1.21.1.jar", url: "https://cdn.modrinth.com/data/KuNKN7d2/versions/nJBE6tif/noisium-neoforge-2.3.0%2Bmc1.21-1.21.1.jar", sha1: "1bea6b61378ba80f038256c4345d9ff3b67928c4", size: 60296 },
+        Component { id: "c2me-neoforge", file: "c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar", url: "https://cdn.modrinth.com/data/COlSi5iR/versions/VACgDPOc/c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar", sha1: "469497c209e77742a85020845a361851f14d99e2", size: 3717706 },
+        Component { id: "pioneers-renderer", file: "pioneers-renderer-0.4.0-mc1.21.1-neoforge.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.4.0/pioneers-renderer-0.4.0-mc1.21.1-neoforge.jar", sha1: "eb7397e8731e12e8e363d7932b36b90394b22176", size: 197824 },
+    ] },
+    Target { mc: "1.20.1", loader: "forge", components: &[
+        Component { id: "ferrite-core", file: "ferritecore-6.0.1-forge.jar", url: "https://cdn.modrinth.com/data/uXXizFIs/versions/DG5Fn9Sz/ferritecore-6.0.1-forge.jar", sha1: "417fb6ce8f52abf40bd9d0390371790f9576f8ba", size: 123034 },
+        Component { id: "entityculling", file: "entityculling-forge-1.12.2-mc1.20.1.jar", url: "https://cdn.modrinth.com/data/NNAgCjsB/versions/emm9vBGn/entityculling-forge-1.12.2-mc1.20.1.jar", sha1: "f8f6564ad5a3861fbf6751438e8fd830c3da88d9", size: 1529393 },
+        Component { id: "modernfix", file: "modernfix-forge-5.28.9+mc1.20.1.jar", url: "https://cdn.modrinth.com/data/nmDcB62a/versions/bN1zN6sT/modernfix-forge-5.28.9%2Bmc1.20.1.jar", sha1: "3bc9424f39067142bea6852c33cd6e88d8e9adf9", size: 1045690 },
+        Component { id: "noisium", file: "noisium-forge-2.3.0+mc1.20-1.20.1.jar", url: "https://cdn.modrinth.com/data/KuNKN7d2/versions/gbYUKrDP/noisium-forge-2.3.0%2Bmc1.20-1.20.1.jar", sha1: "7da1cdf00c0ae5cad31e17f765f6ea021c8ac808", size: 218152 },
+        Component { id: "pioneers-renderer", file: "pioneers-renderer-0.4.0-mc1.20.1-forge.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.4.0/pioneers-renderer-0.4.0-mc1.20.1-forge.jar", sha1: "986138bce27637b83b59fda4fe0ebfb8f586789f", size: 180182 },
+    ] },
+];

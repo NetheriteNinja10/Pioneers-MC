@@ -4,3 +4,4 @@
 *.test
 pmc.exe
 run-*.log
+/target/

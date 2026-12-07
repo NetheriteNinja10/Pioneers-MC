@@ -1,6 +1,12 @@
-Pioneers MC, a lightweight Minecraft launcher (one ~7 MB file, no installer runtime needed).
+Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.5.0
+## New in 0.6.0
+- **Rewritten in Rust with a native window.** No browser window or local web server any more; the launcher uses about 20 MB of memory. Your instances, settings and worlds carry over unchanged.
+- **Window size**: opens at 40% of your display's width and height; set any percentage or pixel size in Settings.
+- **Background**: put any picture or animated GIF behind the window, with an adjustable darkening.
+- On Linux the window needs the usual desktop libraries (X11, Xft, Pango), which desktop distributions already have.
+
+## Earlier: 0.5.0
 - **Pioneers utility mod** in the client on Fabric 1.21.1, 1.21.11 and 26.3. Open it from the pause screen: movable HUDs (inventory, armour, potions), custom crosshair, hit reach indicator, shield/fire height and item size, mace and spear effects, custom shield image (PNG, JPG, GIF), input visualizer, totem pop effect, texture and sound replacement, durability and golden apple warnings, shield fixes, and optional optimizers (off by default; some servers disallow them).
 - **Pioneers renderer 0.4.0**: fixes the shadow seam between blocks, the pattern on entities and effects painted over your hand; 2 shadow rays and 16 shadow pixels per block by default.
 
@@ -52,4 +58,4 @@ Minecraft 26.3, 1.21.11, 1.21.1, 1.12.2, 1.8.9 and b1.7.3, with Fabric, Forge an
 ## Pre-release caveats
 - The EULA is a **placeholder**; the real one is not written yet.
 - **Offline accounts only** (no Microsoft sign-in yet), so online servers will reject you. You must own Minecraft.
-- The utility mod has not been tested on real servers. The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. Tested on Linux x86-64 only. Windows and macOS builds compile but have not been run. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.
+- The utility mod has not been tested on real servers. The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. The Rust version has only been run on Windows; the Linux and macOS builds have not been run, and its downloading has had little real-world testing. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.

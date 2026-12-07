@@ -1,7 +1,8 @@
 # Pioneers MC
-Go (stdlib only) Minecraft launcher: local web UI + CLI. Module `pioneers-mc`.
-Build: `go build -o pmc.exe ./cmd/pioneers-mc`; test: `go test ./...`. Isolate data with `PIONEERS_HOME=<dir>`.
-Go is installed at %LOCALAPPDATA%\Programs\go\bin (user PATH).
+Rust Minecraft launcher: native FLTK window (src/gui) + CLI. Rewritten from Go in 0.6.0; keep memory use low
+(no async runtime, no web view). Data files stay compatible with the Go versions.
+Build: `cargo build --release` -> target/release/pioneers-mc.exe; test: `cargo test`; lint: `cargo clippy --all-targets`.
+Isolate data with `PIONEERS_HOME=<dir>` or `--home`. Rust is in %USERPROFILE%\.cargo\bin (not on PATH).
 
 ## Pending
 - Release: merge, then `git tag v0.1.0 && git push origin v0.1.0` (workflow publishes). Remote: NetheriteNinja10/Pioneers-MC.
@@ -14,12 +15,16 @@ Go is installed at %LOCALAPPDATA%\Programs\go\bin (user PATH).
 - Drop asm-all when modern asm present (Babric b1.7.3).
 - Natives-only libs (natives map, no downloads) have no plain jar.
 - Forge 1.8.9 versions carry a -1.8.9 suffix; NeoForge maps 1.21.1 -> 21.1., 26.3 -> 26.3.
-- Game process must set WaitDelay or Stop can hang.
-- Task API returns `lines: []`, never null; UI poller discards stale responses on task change.
+- Stray children can keep the game's pipes open: after exit, drain output for a few seconds at most.
 - `pioneers-mc ui` skips the terminal EULA prompt (window shows its own).
+- FLTK: display scaling is unknown until a window is shown (place the window after `show`); screen 0 is not
+  always the primary display; `add_timeout3` closures are never freed (create timers once); `draw_image` on a
+  scaled display is very slow (use `RgbImage` there); background-job results are delivered by `awake_callback`.
+- Check the window by capturing it with PrintWindow and posting mouse messages; test offline against copied game
+  files with `HTTPS_PROXY=http://127.0.0.1:9`.
 
 ## Renderer mod (separate repo NetheriteNinja10/Pioneers-MC-Mods, folder renderer/; local clone Desktop/PioneersMC-Mods)
-- Release flow: build the jar there, publish release `renderer-<ver>` in that repo, then pin its URL + SHA-1 in internal/client/client.go.
+- Release flow: build the jar there, publish release `renderer-<ver>` in that repo, then pin its URL + SHA-1 in src/client_pins.rs.
 Fabric (Loom 1.19.4, Mojang mappings) client mod `pioneers_renderer`, MIT, written from scratch on top of Sodium. Milestones M1-M7 in the task brief; see git log for what is done.
 - Build: `cd renderer; ./gradlew build` -> build/libs/pioneers-renderer-*.jar. Loom 1.19 needs Gradle 9.8+ AND a Java 25 JVM to run Gradle (`unset JAVA_HOME` so the default JDK 25 is used); the mod itself compiles to Java 21 via toolchain.
 - Version pins live in renderer/gradle.properties (minecraft/loader/fabric api/sodium). Version-specific hooks are isolated in `compat/` and the two `Sodium*Mixin`s; shaders in assets/pioneers_renderer/shaders/.
@@ -28,4 +33,3 @@ Fabric (Loom 1.19.4, Mojang mappings) client mod `pioneers_renderer`, MIT, writt
 - Config: config/pioneers_renderer/. Editor key: `.` (period).
 - Features and status table: renderer/README.md. Done and verified by screenshot on 1.21.1: M1-M6 (coloured light, entities/hand/dynamic, sky light, voxel-ray shadows, post pass, water, presets). NOT done: M7 (ports to 1.21.11 / 26.3).
 - Edit gotcha: the copied color/*.java files have mixed CRLF/LF; normalise line endings before multi-line string replaces (single-line ones silently pass, multi-line ones silently do nothing without an assert).
-- Not in client.go yet: the jar needs a public download URL + SHA-1 first (TODO comment in Targets).
