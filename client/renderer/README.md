@@ -15,7 +15,7 @@ Settings: `,` opens the renderer settings, `.` opens the light colour editor. Co
 | Entities, items, item frames, particles, hand | Vanilla core vertex shaders are patched at load so their light map fetch goes through the same volumes | verified, M2 (particles: patched, not separately screenshotted) |
 | Dynamic lights (held items, dropped items, burning mobs, ...) | Second small volume rebuilt every frame around the camera | verified, M2 |
 | Light through stained glass | Flood carries a tint; sunlight rays also pick up the glass colour | verified, M2/M5 |
-| Light colour editor, presets, auto-detect colour from texture | Ported from the earlier NeoForge mod | ported, opens in game; not re-tested in depth |
+| Light colour editor, presets, auto-detect colour from texture | Ported from the earlier NeoForge mod | ported, opens in game (screenshot); picking and saving colours not re-tested in depth |
 | Sky light by time of day, weather, dimension | `SkyState` tints the sky part of the light map; neutral where there is no sky | verified, M3 |
 | Sun and moon shadows | Rays marched through a per-block shade volume (leaves partial, glass tinted) plus entity bounding boxes; 1-4 rays per pixel for soft edges | verified, M3 |
 | Haze, bloom, god rays, lens flare, tone mapping, grading | One post pass between world and interface | verified, M4 |

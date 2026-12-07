@@ -79,6 +79,10 @@ public final class AutoTest {
             keepScreen = true;
             mc.options.hideGui = false;
             mc.setScreen(new org.pioneers.renderer.gui.RenderSettingsScreen(null));
+        } else if (step.equals("screen editor")) {
+            keepScreen = true;
+            mc.options.hideGui = false;
+            mc.setScreen(new org.pioneers.renderer.gui.LightEditorScreen(null));
         } else if (step.equals("screen close")) {
             keepScreen = false;
             mc.setScreen(null);
