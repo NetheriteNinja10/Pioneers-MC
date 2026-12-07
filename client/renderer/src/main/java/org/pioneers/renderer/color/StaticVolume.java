@@ -29,19 +29,22 @@ final class StaticVolume {
         }
     }
 
-    private record Result(long section, int epoch, byte[] light, byte[] filter) {
+    private record Result(long section, int epoch, byte[] light, byte[] filter, byte[] shade) {
     }
 
     private final Cells cells;
     final int sectionsWide;
     final Texture3d light;
     final Texture3d filter;
+    /** How much sunlight each block stops: what the shadow rays step through. */
+    final Texture3d shade;
     /** One texel per section: 255 where there is anything in {@link #filter} worth stepping through. */
     final Texture3d coarse;
 
     private final long[] owner;
     private final boolean[] hasLight;
     private final boolean[] hasFilter;
+    private final boolean[] hasShade;
 
     private final ConcurrentHashMap<Long, Cells.Snapshot> snapshots = new ConcurrentHashMap<>();
     private final LongLinkedOpenHashSet needSnapshot = new LongLinkedOpenHashSet();
@@ -64,10 +67,12 @@ final class StaticVolume {
         int blocks = sectionsWide * 16;
         light = Texture3d.rgba(blocks, HEIGHT_SECTIONS * 16, blocks, true, true);
         filter = Texture3d.rgba(blocks, HEIGHT_SECTIONS * 16, blocks, false, true);
+        shade = Texture3d.red(blocks, HEIGHT_SECTIONS * 16, blocks);
         coarse = Texture3d.red(sectionsWide, HEIGHT_SECTIONS, sectionsWide);
         owner = new long[sectionsWide * HEIGHT_SECTIONS * sectionsWide];
         hasLight = new boolean[owner.length];
         hasFilter = new boolean[owner.length];
+        hasShade = new boolean[owner.length];
         Arrays.fill(owner, NONE);
         worker = new Thread(this::work, "pioneers-light");
         worker.setDaemon(true);
@@ -112,7 +117,7 @@ final class StaticVolume {
                     long section = SectionPos.asLong(sx, sy, sz);
                     if (owner[slot] == section) continue;
                     owner[slot] = section;
-                    write(slot, sx, sy, sz, null, null);
+                    write(slot, sx, sy, sz, null, null, null);
                     entered.add(section);
                 }
             }
@@ -207,15 +212,19 @@ final class StaticVolume {
             int x = SectionPos.x(result.section), y = SectionPos.y(result.section), z = SectionPos.z(result.section);
             int slot = slot(x, y, z);
             if (result.epoch != epoch || owner[slot] != result.section) continue;
-            write(slot, x, y, z, result.light, result.filter);
+            write(slot, x, y, z, result.light, result.filter, result.shade);
         }
     }
 
-    private void write(int slot, int x, int y, int z, byte[] lightPixels, byte[] filterPixels) {
+    private void write(int slot, int x, int y, int z, byte[] lightPixels, byte[] filterPixels, byte[] shadePixels) {
         int tx = Math.floorMod(x, sectionsWide), ty = Math.floorMod(y, HEIGHT_SECTIONS), tz = Math.floorMod(z, sectionsWide);
         if (lightPixels != null || hasLight[slot]) {
             light.upload(tx * 16, ty * 16, tz * 16, 16, 16, 16, lightPixels);
             hasLight[slot] = lightPixels != null;
+        }
+        if (shadePixels != null || hasShade[slot]) {
+            shade.upload(tx * 16, ty * 16, tz * 16, 16, 16, 16, shadePixels);
+            hasShade[slot] = shadePixels != null;
         }
         if (filterPixels != null || hasFilter[slot]) {
             filter.upload(tx * 16, ty * 16, tz * 16, 16, 16, 16, filterPixels);
@@ -252,7 +261,25 @@ final class StaticVolume {
         }
         byte[] filterPixels = centre.filters() ? filterPixels(centre) : null;
         byte[] lightPixels = emits ? flood(near) : null;
-        return new Result(section, started, lightPixels, filterPixels);
+        return new Result(section, started, lightPixels, filterPixels, shadePixels(centre));
+    }
+
+    /** One byte per block, laid out like the light pixels (x fastest, then y, then z); null when nothing casts. */
+    private byte[] shadePixels(Cells.Snapshot snapshot) {
+        if (snapshot.cells() == null) return null;
+        byte[] pixels = new byte[4096];
+        boolean any = false;
+        for (int y = 0; y < 16; y++) {
+            for (int z = 0; z < 16; z++) {
+                for (int x = 0; x < 16; x++) {
+                    int shade = cells.get(snapshot.cells()[y << 8 | z << 4 | x]).shade();
+                    if (shade == 0) continue;
+                    pixels[(z * 16 + y) * 16 + x] = (byte) shade;
+                    any = true;
+                }
+            }
+        }
+        return any ? pixels : null;
     }
 
     private byte[] filterPixels(Cells.Snapshot snapshot) {
@@ -341,6 +368,7 @@ final class StaticVolume {
         worker.interrupt();
         light.delete();
         filter.delete();
+        shade.delete();
         coarse.delete();
     }
 }

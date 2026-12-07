@@ -1,6 +1,7 @@
 package org.pioneers.renderer.color;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,8 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GL45;
 import org.pioneers.renderer.PioneersRenderer;
+import org.pioneers.renderer.RenderConfig;
+import org.pioneers.renderer.sky.SkyState;
 
 /**
  * Owns the light volumes and hands them to every patched shader program. Render thread only.
@@ -24,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casters, casterCount;
         int[] samplers;
     }
 
@@ -51,7 +54,10 @@ public final class ColorLighting {
     }
 
     /** Before the level is drawn. */
-    public static void frameStart(Vec3 cameraPosition, Quaternionf rotation, float partialTick) {
+    public static void frameStart(Camera viewCamera, float partialTick) {
+        Vec3 cameraPosition = viewCamera.getPosition();
+        Quaternionf rotation = viewCamera.rotation();
+        Camera cameraObject = viewCamera;
         inWorld = true;
         active = false;
         ClientLevel current = Minecraft.getInstance().level;
@@ -64,6 +70,7 @@ public final class ColorLighting {
             return;
         }
         camera = cameraPosition;
+        SkyState.update(current, partialTick);
         new Matrix3f().rotation(rotation).get(VIEW_TO_WORLD);
         int range = ColorConfig.settings.rangeChunks;
         if (fixedLight != null && fixedLight.sectionsWide != range * 2) close();
@@ -77,11 +84,15 @@ public final class ColorLighting {
         fixedLight.takeSnapshots(current, 2_000_000L);
         fixedLight.upload();
         movingLight.frame(current, camera, partialTick, ColorConfig.settings.movingLights);
+        RenderConfig.Data config = RenderConfig.settings;
+        Casters.update(current, cameraObject, partialTick, config.shadowDistance,
+                config.shadows && config.entityShadows && SkyState.hasSky && SkyState.strength > 0.01f);
 
         bind(FIRST_UNIT, fixedLight.light.id);
         bind(FIRST_UNIT + 1, movingLight.texture.id);
         bind(FIRST_UNIT + 2, fixedLight.filter.id);
         bind(FIRST_UNIT + 3, fixedLight.coarse.id);
+        bind(FIRST_UNIT + 4, fixedLight.shade.id);
         active = true;
     }
 
@@ -139,6 +150,22 @@ public final class ColorLighting {
         }
         if (known.strength >= 0) GL20.glUniform1f(known.strength, ColorConfig.settings.strength);
         if (known.viewInverse >= 0) GL20.glUniformMatrix3fv(known.viewInverse, false, VIEW_TO_WORLD);
+        RenderConfig.Data config = RenderConfig.settings;
+        boolean shadows = config.shadows && SkyState.hasSky && SkyState.strength > 0.01f;
+        if (known.skyTint >= 0) {
+            GL20.glUniform4f(known.skyTint, SkyState.TINT[0], SkyState.TINT[1], SkyState.TINT[2],
+                    shadows ? config.shadowStrength * SkyState.strength : 0);
+        }
+        if (known.sunDirection >= 0) {
+            float distance = Math.min(config.shadowDistance, Math.min(fixedLight.reachXz(), fixedLight.reachY()));
+            GL20.glUniform4f(known.sunDirection, SkyState.LIGHT_DIRECTION[0], SkyState.LIGHT_DIRECTION[1],
+                    SkyState.LIGHT_DIRECTION[2], distance);
+        }
+        if (known.shadowRays >= 0) GL20.glUniform1i(known.shadowRays, config.shadowRays);
+        if (known.casterCount >= 0) GL20.glUniform1i(known.casterCount, shadows ? Casters.count : 0);
+        if (known.casters >= 0 && shadows && Casters.count > 0) {
+            GL20.glUniform4fv(known.casters, java.util.Arrays.copyOf(Casters.BOXES, Casters.count * 8));
+        }
     }
 
     private static double wrap(double value, int size) {
@@ -156,12 +183,18 @@ public final class ColorLighting {
                 GL20.glGetUniformLocation(program, "pr_dynamic"),
                 GL20.glGetUniformLocation(program, "pr_filter"),
                 GL20.glGetUniformLocation(program, "pr_coarse"),
+                GL20.glGetUniformLocation(program, "pr_shade"),
         };
         found.staticOffset = GL20.glGetUniformLocation(program, "pr_staticOffset");
         found.dynamicOffset = GL20.glGetUniformLocation(program, "pr_dynamicOffset");
         found.range = GL20.glGetUniformLocation(program, "pr_range");
         found.strength = GL20.glGetUniformLocation(program, "pr_strength");
         found.viewInverse = GL20.glGetUniformLocation(program, "pr_viewToWorld");
+        found.skyTint = GL20.glGetUniformLocation(program, "pr_skyTint");
+        found.sunDirection = GL20.glGetUniformLocation(program, "pr_sunDir");
+        found.shadowRays = GL20.glGetUniformLocation(program, "pr_shadowRays");
+        found.casters = GL20.glGetUniformLocation(program, "pr_casters");
+        found.casterCount = GL20.glGetUniformLocation(program, "pr_casterCount");
         return found;
     }
 

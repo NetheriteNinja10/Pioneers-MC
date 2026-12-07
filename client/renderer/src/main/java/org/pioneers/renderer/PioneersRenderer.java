@@ -33,6 +33,7 @@ public final class PioneersRenderer implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ColorConfig.load();
+        RenderConfig.load();
         if (System.getProperty("pioneers.renderer.autotest") != null) org.pioneers.renderer.dev.AutoTest.init();
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new Reload());
 

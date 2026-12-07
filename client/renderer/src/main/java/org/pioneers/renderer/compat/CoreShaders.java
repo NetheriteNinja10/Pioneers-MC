@@ -17,9 +17,11 @@ public final class CoreShaders {
 
     public static String patch(String name, String source) {
         if (PioneersRenderer.DISABLED || !source.contains("in vec3 Position;")) return source;
+        String normal = source.contains("in vec3 Normal;") ? "Normal" : "vec3(0.0, 1.0, 0.0)";
+        String call = "pr_lightmap(Sampler2, UV2, Position, " + normal + ")";
         String out = source
-                .replace("texelFetch(Sampler2, UV2 / 16, 0)", "pr_lightmap(Sampler2, UV2, Position)")
-                .replace("minecraft_sample_lightmap(Sampler2, UV2)", "pr_lightmap(Sampler2, UV2, Position)");
+                .replace("texelFetch(Sampler2, UV2 / 16, 0)", call)
+                .replace("minecraft_sample_lightmap(Sampler2, UV2)", call);
         if (out.equals(source)) return source;
         int main = out.indexOf("void main");
         if (main < 0) return source;

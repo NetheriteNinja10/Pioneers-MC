@@ -1,0 +1,36 @@
+# M3: sky light colour by time of day and sun/moon shadows
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 9000
+/tp @s 0 -57 0 -90 28
+# a pillar, a roof on a pillar, a leaf cube and a glass pane
+/fill 5 -60 -3 5 -54 -3 minecraft:cobblestone
+/fill 8 -60 1 8 -56 1 minecraft:cobblestone
+/fill 8 -55 1 12 -55 5 minecraft:stone
+/setblock 6 -59 3 minecraft:oak_leaves
+/setblock 7 -59 3 minecraft:oak_leaves
+/fill 4 -60 5 4 -59 6 minecraft:red_stained_glass
+/summon minecraft:armor_stand 3 -60 -1
+/summon minecraft:armor_stand 5 -60 2 {Pose:{Head:[0f,0f,0f]},ShowArms:1b}
+/summon minecraft:cow 6 -60 -1 {NoAI:1b}
+wait 40
+log hide gui
+wait 20
+shot m3_afternoon
+/time set 12400
+wait 20
+shot m3_sunset
+/time set 18000
+wait 20
+shot m3_night
+/time set 9000
+/tp @s 0 -57 40 -90 35
+/summon minecraft:cow 5 -60 40 {NoAI:1b}
+/summon minecraft:cow 5 -60 43 {NoAI:1b}
+/summon minecraft:armor_stand 4 -60 37
+wait 40
+shot m3_entity_shadow
+quit

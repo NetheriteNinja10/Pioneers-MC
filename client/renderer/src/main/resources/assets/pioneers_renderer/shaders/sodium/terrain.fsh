@@ -39,6 +39,7 @@ void main() {
 
     vec2 lightCoord = v_LightCoord;
     vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
+    vec3 skyScale = vec3(1.0);
     if (pr_mode.x != 0) {
         // The face normal from screen space derivatives, so the sample sits half a block in front of the face
         // (inside the lit air, not in the solid block behind it).
@@ -48,11 +49,13 @@ void main() {
         if (moving > 0.0) {
             lightCoord.x = max(lightCoord.x, (moving * 240.0 + 8.0) / 256.0);
         }
+        // the sky level the light map is sampled at: 0..1 from the packed coordinate
+        float skyLevel = clamp((lightCoord.y * 256.0 - 8.0) / 240.0, 0.0, 1.0);
+        skyScale = pr_skyScale(v_RelPos, normal, skyLevel, gl_FragCoord.xy);
     }
-    vec3 light = texture(u_LightTex, lightCoord).rgb;
-    if (tint.a > 0.0) {
-        light = pr_recolor(light, texture(u_LightTex, vec2(0.5 / 16.0, lightCoord.y)).rgb, tint);
-    }
+    vec3 full = texture(u_LightTex, lightCoord).rgb;
+    vec3 zero = texture(u_LightTex, vec2(0.5 / 16.0, lightCoord.y)).rgb;
+    vec3 light = pr_combine(full, zero, tint, skyScale);
     color.rgb *= light;
 
     fragColor = _linearFog(color, v_FragDistance, u_FogColor, u_FogStart, u_FogEnd);

@@ -19,14 +19,15 @@ public final class Cells {
     /**
      * @param closedFaces bit per {@link Direction} ordinal: light cannot cross that face
      * @param filter colour multiplier on entering, 0xFFFFFF for none
+     * @param shade how much of the sun this cell blocks, 0 to 255 (leaves block part of it)
      */
-    public record Cell(int emission, int color, int opacity, int closedFaces, int filter) {
+    public record Cell(int emission, int color, int opacity, int closedFaces, int filter, int shade) {
         public boolean filters() {
             return filter != 0xFFFFFF;
         }
     }
 
-    public static final Cell AIR = new Cell(0, 0, 0, 0, 0xFFFFFF);
+    public static final Cell AIR = new Cell(0, 0, 0, 0, 0xFFFFFF, 0);
 
     /** One 16 block section; {@code cells} is null when it is all air. Indexed y, z, x. */
     public record Snapshot(short[] cells, boolean emits, boolean filters) {
@@ -88,7 +89,8 @@ public final class Cells {
             // a modded block that needs a real world to answer: treat it as clear
         }
         int filter = LightProps.filter(block).color();
-        return new Cell(emission, color, opacity, closed, filter);
+        int shade = opacity >= 15 ? 255 : block instanceof net.minecraft.world.level.block.LeavesBlock ? 150 : 0;
+        return new Cell(emission, color, opacity, closed, filter, shade);
     }
 
     public Snapshot snapshot(LevelChunkSection section) {

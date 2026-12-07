@@ -17,7 +17,7 @@ public abstract class LevelRendererMixin {
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void pioneers$frameStart(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer,
             LightTexture lightTexture, Matrix4f frustum, Matrix4f projection, CallbackInfo ci) {
-        ColorLighting.frameStart(camera.getPosition(), camera.rotation(), delta.getGameTimeDeltaPartialTick(false));
+        ColorLighting.frameStart(camera, delta.getGameTimeDeltaPartialTick(false));
     }
 
     @Inject(method = "renderLevel", at = @At("RETURN"))
