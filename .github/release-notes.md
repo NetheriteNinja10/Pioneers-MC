@@ -1,6 +1,14 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~7 MB file, no installer runtime needed).
 
-## New in 0.3.0
+## New in 0.4.0
+- **Pioneers renderer 0.3.0** (Fabric and NeoForge 1.21.1, Forge 1.20.1):
+  - Softer shadows that cost roughly 2.5-4.5x less, pixelated at 16 per block by default, fading lighter towards their edges.
+  - Entity shadows follow the entity's model instead of its hitbox.
+  - Water with far less visible tiling.
+  - A master switch to turn the whole renderer off (Video Settings, or the `;` key), taking effect live.
+  - New ambient occlusion, plus optional chromatic aberration and film grain.
+
+## Earlier: 0.3.0
 - **Smaller, centred window** on startup.
 - **Import modpacks**: Modrinth `.mrpack` and CurseForge `.zip` (`import <file>` on the CLI). CurseForge needs a free API key in Settings; Modrinth needs none.
 - **Add mods from the launcher**: a Mods tab searches Modrinth or CurseForge for the instance's version and loader, installs required dependencies, and can disable or remove mods (`mods search|add|list`).

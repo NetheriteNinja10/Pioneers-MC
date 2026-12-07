@@ -10,7 +10,7 @@ import (
 
 // Version of the launcher. Release builds override it with
 // -ldflags "-X pioneers-mc/internal/core.Version=<tag>".
-var Version = "0.3.0"
+var Version = "0.4.0"
 
 // Dirs is the on-disk layout. Data mirrors a .minecraft directory
 // (versions/, libraries/, assets/) and is shared by every instance, so the
