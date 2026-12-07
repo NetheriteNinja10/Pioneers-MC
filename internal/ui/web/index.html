@@ -302,7 +302,7 @@ function onLoader(){
   $('#cNote').textContent = k==='fabric' && /^(1\.8\.9|1\.12\.2)$/.test($('#cMc').value) ? 'Uses Legacy Fabric for this version.' : k==='fabric' && $('#cMc').value==='b1.7.3' ? 'Uses Babric for this version.' : '';
   if(!nameTouched) $('#cName').value=$('#cMc').value+(k?' '+loaderName[k]:'');
   const ok=k==='fabric'&&['1.21.1','1.21.11','26.3'].includes($('#cMc').value);
-  $('#cClientNote').textContent=ok?'Installs Sodium, Lithium, FerriteCore, Entity Culling and Fabric API. Pioneers shaders and coloured lighting are coming.':'The client is Fabric-only for now, so nothing is installed here.';
+  $('#cClientNote').textContent=ok?'Installs Sodium, Lithium, FerriteCore, Entity Culling and Fabric API, plus Pioneers shaders and coloured lighting on 1.21.1 (other versions coming).':'The client is Fabric-only for now, so nothing is installed here.';
 }
 $('#cOk').onclick=guard(async()=>{
   const k=(document.querySelector('#cLoader input:checked')||{}).value||'';

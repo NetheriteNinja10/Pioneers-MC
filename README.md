@@ -33,8 +33,8 @@ installs Fabric API, Sodium, Lithium, FerriteCore and Entity Culling, each pinne
 SHA-1 checked. Other loaders accept the option but install nothing yet. Turning it off removes only the mods the
 client installed.
 
-Planned: Pioneers' own renderer mod (shaders and coloured light) as part of the client, built version by version
-starting with 1.21.1. `client/luxvoxy` is the earlier NeoForge coloured-lighting code it will be ported from.
+On 1.21.1 it also installs the Pioneers renderer (`client/renderer`: coloured light, shadows, sky, fog, water),
+hosted as a release asset. Ports to 1.21.11 and 26.3 are still to do. `client/luxvoxy` is the earlier NeoForge code.
 
 ## Install
 

@@ -51,10 +51,9 @@ var Targets = []Target{
 		{ID: "entityculling", File: "entityculling-fabric-1.12.2-mc1.21.1.jar",
 			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/sbniofKw/entityculling-fabric-1.12.2-mc1.21.1.jar",
 			SHA1: "720c5d1bc6cf06e0db8fdde8c8f95fa22c49e86b", Size: 1533920},
-		// TODO(pioneers-renderer): add the Pioneers renderer here (ID "pioneers-renderer", File
-		// "pioneers-renderer-0.1.0+mc1.21.1.jar") once the jar built from client/renderer is hosted at a public
-		// download URL with a known SHA-1. The repo is private, so release assets are not downloadable yet; do not
-		// add an entry with a placeholder URL, it would fail every install.
+		{ID: "pioneers-renderer", File: "pioneers-renderer-0.1.0-mc1.21.1.jar",
+			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC/releases/download/client-renderer-0.1.0/pioneers-renderer-0.1.0-mc1.21.1.jar",
+			SHA1: "0a773d9241bff262070fa5f0a014ee2ef2b36eea", Size: 146140},
 	}},
 	{MC: "1.21.11", Loader: "fabric", Components: []Component{
 		{ID: "fabric-api", File: "fabric-api-0.141.7+1.21.11.jar",
