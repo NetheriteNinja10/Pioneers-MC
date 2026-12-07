@@ -23,6 +23,27 @@ public final class RenderConfig {
         /** How far, in blocks, a shadow ray travels. */
         public int shadowDistance = 48;
         public float shadowStrength = 0.65f;
+
+        /** Glow around bright parts of the picture. */
+        public boolean bloom = true;
+        public float bloomStrength = 0.35f;
+        public float bloomThreshold = 0.8f;
+        public int bloomLevels = 4;
+        /** Light shafts through gaps in terrain and trees. */
+        public boolean godRays = true;
+        public float godRayStrength = 0.5f;
+        public int godRaySteps = 24;
+        public boolean lensFlare = true;
+        public float flareStrength = 0.8f;
+        /** Atmospheric haze, warmed towards the sun. */
+        public boolean fog = true;
+        public float fogStrength = 1.0f;
+        /** Tone mapping and colour grading. */
+        public boolean grading = true;
+        public float exposure = 1.0f;
+        public float contrast = 1.06f;
+        public float saturation = 1.1f;
+        public float vignette = 0.12f;
     }
 
     public static Data settings = new Data();
