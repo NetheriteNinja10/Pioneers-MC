@@ -1,9 +1,16 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~7 MB file, no installer runtime needed).
 
-## New in 0.2.0
-- **Pioneers client**: new instances can install a pinned, hash-checked performance set (Sodium, Lithium, FerriteCore, Entity Culling, Fabric API) on Fabric 1.21.1, 1.21.11 and 26.3, plus the **Pioneers renderer** (coloured light, shadows, sky, fog, water) on 1.21.1. On by default; untick it when creating an instance, or later in its settings (`create --no-client` on the CLI).
-- **Instance icons**: pick an image in an instance's settings.
-- Fixed a Windows path bug in the test suite.
+## New in 0.3.0
+- **Smaller, centred window** on startup.
+- **Import modpacks**: Modrinth `.mrpack` and CurseForge `.zip` (`import <file>` on the CLI). CurseForge needs a free API key in Settings; Modrinth needs none.
+- **Add mods from the launcher**: a Mods tab searches Modrinth or CurseForge for the instance's version and loader, installs required dependencies, and can disable or remove mods (`mods search|add|list`).
+- **Jarmods folder** per instance: zips and files in it are merged into a copy of the game jar at launch.
+- **Presets**: save keybinds, options, server list and configs from one instance and load them into another (`preset save|load|list|delete`). Replaced files are backed up first.
+- **Pioneers client** now also covers NeoForge 1.21.1 and Forge 1.20.1, and adds C2ME (all Fabric versions, NeoForge 1.21.1), ModernFix and Noisium (1.21.1).
+- **Pioneers renderer 0.2.0**: pixelated shadows, softer shadow floor, glowing armor trims, flare only when the sun is visible, renderer settings in Video Settings, calmer water, and a no-Sodium mode. Builds for Fabric and NeoForge 1.21.1 and Forge 1.20.1.
+
+## Earlier: 0.2.0
+- Pioneers client (pinned, hash-checked performance mods) and instance icons.
 
 ## Download
 Pick the file for your system:
@@ -33,4 +40,4 @@ Minecraft 26.3, 1.21.11, 1.21.1, 1.12.2, 1.8.9 and b1.7.3, with Fabric, Forge an
 ## Pre-release caveats
 - The EULA is a **placeholder**; the real one is not written yet.
 - **Offline accounts only** (no Microsoft sign-in yet), so online servers will reject you. You must own Minecraft.
-- Tested on Linux x86-64 only. Windows and macOS builds compile but have not been run. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.
+- The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. Tested on Linux x86-64 only. Windows and macOS builds compile but have not been run. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.
