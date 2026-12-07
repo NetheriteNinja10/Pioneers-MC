@@ -87,3 +87,41 @@ func TestValidationAndTraversal(t *testing.T) {
 		t.Fatal("instances dir was damaged")
 	}
 }
+
+func TestIcon(t *testing.T) {
+	s := newStore(t)
+	in := &Instance{Name: "Icon", MCVersion: "1.21.1", MemoryMB: 2048}
+	if err := s.Create(in); err != nil {
+		t.Fatal(err)
+	}
+	png := append(append([]byte{}, pngMagic...), 1, 2, 3)
+	if err := s.SetIcon(in.ID, []byte("not a png at all")); err == nil {
+		t.Fatal("non-PNG accepted")
+	}
+	if err := s.SetIcon(in.ID, append(append([]byte{}, pngMagic...), make([]byte, MaxIconBytes)...)); err == nil {
+		t.Fatal("oversized icon accepted")
+	}
+	if err := s.SetIcon(in.ID, png); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Get(in.ID)
+	if got.IconRev == 0 {
+		t.Fatal("IconRev not set")
+	}
+	dup, err := s.Duplicate(in.ID, "Copy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(s.IconPath(dup.ID)); err != nil || len(b) != len(png) {
+		t.Fatal("icon not copied on duplicate")
+	}
+	if err := s.SetIcon(in.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = s.Get(in.ID); got.IconRev != 0 {
+		t.Fatal("IconRev not cleared")
+	}
+	if _, err := os.Stat(s.IconPath(in.ID)); err == nil {
+		t.Fatal("icon file not removed")
+	}
+}

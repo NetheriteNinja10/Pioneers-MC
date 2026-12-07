@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -164,6 +165,42 @@ func (s *Server) Handler() http.Handler {
 			fail(w, 400, err)
 			return
 		}
+		writeJSON(w, 200, s.view(in))
+	})
+	api("GET /api/instances/{id}/icon", true, func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if _, err := s.L.Store.Get(id); err != nil {
+			fail(w, 404, err)
+			return
+		}
+		b, err := os.ReadFile(s.L.Store.IconPath(id))
+		if err != nil {
+			fail(w, 404, errors.New("no icon"))
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "max-age=31536000, immutable")
+		_, _ = w.Write(b)
+	})
+	api("PUT /api/instances/{id}/icon", true, func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, instance.MaxIconBytes+1))
+		if err != nil || len(b) == 0 {
+			fail(w, 400, errors.New("icon must be a PNG of at most 512 KB"))
+			return
+		}
+		if err := s.L.Store.SetIcon(r.PathValue("id"), b); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		in, _ := s.L.Store.Get(r.PathValue("id"))
+		writeJSON(w, 200, s.view(in))
+	})
+	api("DELETE /api/instances/{id}/icon", true, func(w http.ResponseWriter, r *http.Request) {
+		if err := s.L.Store.SetIcon(r.PathValue("id"), nil); err != nil {
+			fail(w, 404, err)
+			return
+		}
+		in, _ := s.L.Store.Get(r.PathValue("id"))
 		writeJSON(w, 200, s.view(in))
 	})
 	api("POST /api/instances/{id}/open", true, s.open)

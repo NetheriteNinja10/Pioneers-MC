@@ -31,7 +31,8 @@ type Instance struct {
 	Username      string    `json:"username,omitempty"` // per-instance override
 	Width         int       `json:"width,omitempty"`
 	Height        int       `json:"height,omitempty"`
-	Client        *bool     `json:"client,omitempty"` // Pioneers client (coloured lighting mods); nil = off for older instances
+	Client        *bool     `json:"client,omitempty"`  // Pioneers client (coloured lighting mods); nil = off for older instances
+	IconRev       int64     `json:"iconRev,omitempty"` // non-zero when icon.png exists; changes with each new icon
 	Created       time.Time `json:"created"`
 	LastPlayed    time.Time `json:"lastPlayed,omitempty"`
 }
@@ -63,6 +64,40 @@ func (s *Store) GameDir(id string) string { return filepath.Join(s.path(id), "mi
 
 // NativesDir is where native libraries are unpacked at launch.
 func (s *Store) NativesDir(id string) string { return filepath.Join(s.path(id), "natives") }
+
+// IconPath is the instance icon (a PNG), which may not exist.
+func (s *Store) IconPath(id string) string { return filepath.Join(s.path(id), "icon.png") }
+
+// MaxIconBytes bounds an uploaded icon.
+const MaxIconBytes = 512 << 10
+
+var pngMagic = []byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a}
+
+// SetIcon stores a PNG as the instance icon; nil png removes it.
+func (s *Store) SetIcon(id string, png []byte) error {
+	in, err := s.Get(id)
+	if err != nil {
+		return err
+	}
+	if png == nil {
+		if err := os.Remove(s.IconPath(id)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		in.IconRev = 0
+		return s.Save(in)
+	}
+	if len(png) > MaxIconBytes {
+		return fmt.Errorf("icon is too large (max %d KB)", MaxIconBytes>>10)
+	}
+	if len(png) < 8 || string(png[:8]) != string(pngMagic) {
+		return errors.New("icon must be a PNG image")
+	}
+	if err := os.WriteFile(s.IconPath(id), png, 0o644); err != nil {
+		return err
+	}
+	in.IconRev = time.Now().UnixNano()
+	return s.Save(in)
+}
 
 func (s *Store) validID(id string) bool {
 	return id != "" && id == filepath.Base(id) && !strings.HasPrefix(id, ".") && !strings.ContainsAny(id, `/\`)
@@ -196,6 +231,10 @@ func (s *Store) Duplicate(id, newName string) (*Instance, error) {
 	cp.LastPlayed = time.Time{}
 	if err := s.Create(&cp); err != nil {
 		return nil, err
+	}
+	cp.IconRev = 0
+	if b, err := os.ReadFile(s.IconPath(id)); err == nil {
+		_ = s.SetIcon(cp.ID, b)
 	}
 	if err := copyTree(s.GameDir(id), s.GameDir(cp.ID)); err != nil {
 		_ = s.Delete(cp.ID)
