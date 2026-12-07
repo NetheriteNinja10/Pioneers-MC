@@ -52,9 +52,9 @@ var Targets = []Target{
 		{ID: "entityculling", File: "entityculling-fabric-1.12.2-mc1.21.1.jar",
 			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/sbniofKw/entityculling-fabric-1.12.2-mc1.21.1.jar",
 			SHA1: "720c5d1bc6cf06e0db8fdde8c8f95fa22c49e86b", Size: 1533920},
-		{ID: "pioneers-renderer", File: "pioneers-renderer-0.2.0-mc1.21.1.jar",
-			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.2.0/pioneers-renderer-0.2.0-mc1.21.1.jar",
-			SHA1: "a67dd5d40c2911297c053dd0aaa260ba268d2a22", Size: 169716},
+		{ID: "pioneers-renderer", File: "pioneers-renderer-0.3.0-mc1.21.1.jar",
+			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.3.0/pioneers-renderer-0.3.0-mc1.21.1.jar",
+			SHA1: "305116bdd0dfa6bb8829cf1712118a84220ca7d8", Size: 192770},
 		{ID: "modernfix", File: "modernfix-fabric-5.25.1+mc1.21.1.jar",
 			URL:  "https://cdn.modrinth.com/data/nmDcB62a/versions/NnNX8LBn/modernfix-fabric-5.25.1%2Bmc1.21.1.jar",
 			SHA1: "4ab39e9c736e7204146792c545ec5b29fc0a3872", Size: 471258},
@@ -128,9 +128,9 @@ var Targets = []Target{
 		{ID: "c2me-neoforge", File: "c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar",
 			URL:  "https://cdn.modrinth.com/data/COlSi5iR/versions/VACgDPOc/c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar",
 			SHA1: "469497c209e77742a85020845a361851f14d99e2", Size: 3717706},
-		{ID: "pioneers-renderer", File: "pioneers-renderer-0.2.0-mc1.21.1-neoforge.jar",
-			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.2.0/pioneers-renderer-0.2.0-mc1.21.1-neoforge.jar",
-			SHA1: "124441d8eadb3f277361adbef1191578d39b67aa", Size: 168405},
+		{ID: "pioneers-renderer", File: "pioneers-renderer-0.3.0-mc1.21.1-neoforge.jar",
+			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.3.0/pioneers-renderer-0.3.0-mc1.21.1-neoforge.jar",
+			SHA1: "a3138e85ede49dee3e9675fae039a33a0d3aee01", Size: 191226},
 	}},
 	// Forge 1.20.1: no Sodium or Lithium build exists, so the renderer runs on
 	// the vanilla renderer there.
@@ -147,9 +147,9 @@ var Targets = []Target{
 		{ID: "noisium", File: "noisium-forge-2.3.0+mc1.20-1.20.1.jar",
 			URL:  "https://cdn.modrinth.com/data/KuNKN7d2/versions/gbYUKrDP/noisium-forge-2.3.0%2Bmc1.20-1.20.1.jar",
 			SHA1: "7da1cdf00c0ae5cad31e17f765f6ea021c8ac808", Size: 218152},
-		{ID: "pioneers-renderer", File: "pioneers-renderer-0.2.0-mc1.20.1-forge.jar",
-			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.2.0/pioneers-renderer-0.2.0-mc1.20.1-forge.jar",
-			SHA1: "0ba9cfc40d68a2c227c6a67238229f6680f14b16", Size: 153747},
+		{ID: "pioneers-renderer", File: "pioneers-renderer-0.3.0-mc1.20.1-forge.jar",
+			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.3.0/pioneers-renderer-0.3.0-mc1.20.1-forge.jar",
+			SHA1: "579f89ffa36826c308183004eea363d437f9ddf2", Size: 173883},
 	}},
 }
 
