@@ -238,6 +238,7 @@ func (l *Launcher) Prepare(ctx context.Context, in *instance.Instance, rep task.
 	if err := os.MkdirAll(gameDir, 0o755); err != nil {
 		return nil, err
 	}
+	_ = os.MkdirAll(filepath.Join(gameDir, "jarmods"), 0o755) // files/zips here are merged into the game jar
 	progress := func(label string) func(dl.Progress) {
 		return func(p dl.Progress) {
 			if p.TotalBytes > 0 {
@@ -361,6 +362,9 @@ func (l *Launcher) Prepare(ctx context.Context, in *instance.Instance, rep task.
 	jar, err := l.clientJar(v)
 	if err != nil {
 		return nil, err
+	}
+	if jar, err = l.moddedJar(in.ID, jar, rep); err != nil {
+		return nil, fmt.Errorf("jarmods: %w", err)
 	}
 	cp := append(append([]string{}, libs.Classpath...), jar)
 	cfg := l.Config()

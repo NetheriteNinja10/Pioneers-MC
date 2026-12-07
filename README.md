@@ -29,13 +29,33 @@ Mojang's manifest can be chosen with "Show all versions" but is untested.
 
 New instances have **Use the Pioneers client** ticked by default (`create --no-client` or the checkbox to turn it
 off; it can be changed later in the instance settings). On **Fabric** for Minecraft 1.21.1, 1.21.11 and 26.3 it
-installs Fabric API, Sodium, Lithium, FerriteCore and Entity Culling, each pinned to an exact Modrinth file and
+installs Fabric API, Sodium, Lithium, FerriteCore, Entity Culling and C2ME (plus ModernFix and Noisium on 1.21.1, the only version they exist for), each pinned to an exact Modrinth file and
 SHA-1 checked. Other loaders accept the option but install nothing yet. Turning it off removes only the mods the
 client installed.
 
 On 1.21.1 it also installs the Pioneers renderer (coloured light, shadows, sky, fog, water), built in the
 [Pioneers-MC-Mods](https://github.com/NetheriteNinja10/Pioneers-MC-Mods) repo and downloaded from its releases. Ports to
 1.21.11 and 26.3 are still to do.
+
+## Modpacks, mods, jarmods and presets
+
+- **Import modpacks**: *Import modpack* in the window (or `import <file>`) takes a Modrinth `.mrpack` or a CurseForge
+  `.zip` and creates an instance with the right Minecraft, loader and files. Downloads are hash-checked, pack paths
+  cannot escape the instance folder, and Modrinth packs may only download from the hosts the format allows.
+- **Add mods from inside the launcher**: the *Mods* tab of an instance searches Modrinth or CurseForge for mods that fit
+  its Minecraft version and loader, installs them with their required dependencies, and can disable or remove installed
+  mods (`mods search|add|list` on the CLI).
+- **CurseForge needs an API key** (free from console.curseforge.com): put it in Settings or in
+  `PIONEERS_CURSEFORGE_KEY`. Modrinth needs none. CurseForge support is written against their public API and tested
+  with a mock server only, not live. Some CurseForge mods forbid downloads outside their site; those are listed in the
+  console so you can add them by hand.
+- **Jarmods**: every instance has a `jarmods` folder (button in the instance header). Loose files and `.zip`/`.jar`
+  archives in it are merged into a copy of the game jar at launch (zips first, then loose files, which win; signature
+  files are dropped). The original jar is never touched, and the patched copy is rebuilt when the folder changes.
+- **Presets**: the *Presets* tab saves chosen files of an instance (keybinds only, options, server list, mod
+  configs, or any path) under a name and loads them into another instance, for example after moving to an updated
+  modpack for a server. Keybinds-only mode merges just the `key_*` lines so other settings stay. Replaced files are
+  backed up to `<instance>/preset-backups/` (`preset save|load|list|delete` on the CLI).
 
 ## Install
 

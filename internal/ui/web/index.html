@@ -76,6 +76,8 @@ small{color:var(--dim)}
 <header>
   <h1>Pioneers <span>MC</span></h1>
   <button class="primary" id="btnNew">+ New instance</button>
+  <button id="btnImport" title="Import a Modrinth (.mrpack) or CurseForge (.zip) modpack">Import modpack</button>
+  <input type="file" id="importFile" accept=".mrpack,.zip" style="display:none">
   <button id="btnSettings" title="Settings">Settings</button>
 </header>
 <main>
@@ -95,10 +97,28 @@ small{color:var(--dim)}
       <button class="primary" id="dPlay">Play</button>
       <button id="dFolder">Open folder</button>
       <button id="dMods">Mods folder</button>
+      <button id="dJar" title="Files and zips in this folder are merged into the game jar when it starts">Jarmods folder</button>
     </div>
   </div>
-  <div class="tabs"><button data-t="console" class="on">Console</button><button data-t="settings">Settings</button></div>
+  <div class="tabs"><button data-t="console" class="on">Console</button><button data-t="mods">Mods</button><button data-t="presets">Presets</button><button data-t="settings">Settings</button></div>
   <div class="pane on" id="pane-console"><pre id="console"></pre></div>
+  <div class="pane" id="pane-mods">
+    <div class="row"><select id="mSrc" style="width:auto"><option value="modrinth">Modrinth</option><option value="curseforge">CurseForge</option></select>
+      <input id="mQ" placeholder="Search mods for this instance"><button class="primary" id="mGo">Search</button></div>
+    <div id="mHits" style="margin-top:10px"></div>
+    <h3 style="margin:18px 0 6px;font-size:14px">Installed</h3>
+    <div id="mList" class="meta"></div>
+  </div>
+  <div class="pane" id="pane-presets">
+    <small>A preset saves files such as keybinds, options, the server list and mod configs, so you can load them into another instance (for example a newer version of the modpack). Replaced files are backed up first.</small>
+    <h3 style="margin:14px 0 6px;font-size:14px">Save from this instance</h3>
+    <label>Preset name</label><input id="pName" maxlength="64" placeholder="My server setup">
+    <div id="pItems" style="margin-top:8px"></div>
+    <label>Other files or folders (comma separated, relative to the game folder)</label><input id="pExtra" placeholder="journeymap, shaderpacks/MyPack.zip">
+    <div class="actions"><button class="primary" id="pSave">Save preset</button></div>
+    <h3 style="margin:18px 0 6px;font-size:14px">Saved presets</h3>
+    <div id="pList"></div>
+  </div>
   <div class="pane" id="pane-settings">
     <label>Name</label><input id="sName" maxlength="64">
     <label>Icon</label>
@@ -145,6 +165,8 @@ small{color:var(--dim)}
   <small>Offline mode: Microsoft sign-in is not built yet, so online servers will reject you.</small>
   <label>Default memory for new instances (MB)</label><input id="gMem" type="number" min="256" step="256">
   <label>Java executable for every instance (blank = automatic)</label><input id="gJava" placeholder="auto">
+  <label>CurseForge API key (needed to import CurseForge packs and add CurseForge mods)</label><input id="gCf" type="password" placeholder="optional" autocomplete="off">
+  <small>Get a free key at console.curseforge.com. Modrinth needs no key.</small>
   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gAll" style="width:auto"> Show all Minecraft versions when creating instances</label>
   <div class="meta" style="margin-top:12px">Data folder: <span id="gRoot"></span><br>Java runtimes: <span id="gJavas"></span><br>Version <span id="gVer"></span></div>
   <div class="foot"><button id="gCancel">Cancel</button><button class="primary" id="gOk">Save</button></div>
@@ -221,7 +243,7 @@ function renderDrawerHead(){
   $('#dMeta').textContent = desc(i) + ' · ' + {idle:'ready',preparing:'installing…',running:'running',failed:'failed'}[i.status];
   const b = $('#dPlay'); b.textContent = i.status==='running'?'Stop':i.status==='preparing'?'Cancel':'Play';
 }
-function tab(t){ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); $('#pane-console').classList.toggle('on',t==='console'); $('#pane-settings').classList.toggle('on',t==='settings'); }
+function tab(t){ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); document.querySelectorAll('#drawer .pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+t)); if(t==='mods') loadMods(); if(t==='presets') loadPresets(); }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#dClose').onclick=()=>{ $('#drawer').classList.remove('open'); sel=null; renderGrid(); };
 $('#dPlay').onclick=guard(async()=>{ const i=cur(); if(i.status==='idle'||i.status==='failed') await play(i.id); else { await api(`/instances/${i.id}/kill`,'POST'); await refresh(); } });
@@ -302,7 +324,7 @@ function onLoader(){
   $('#cNote').textContent = k==='fabric' && /^(1\.8\.9|1\.12\.2)$/.test($('#cMc').value) ? 'Uses Legacy Fabric for this version.' : k==='fabric' && $('#cMc').value==='b1.7.3' ? 'Uses Babric for this version.' : '';
   if(!nameTouched) $('#cName').value=$('#cMc').value+(k?' '+loaderName[k]:'');
   const ok=k==='fabric'&&['1.21.1','1.21.11','26.3'].includes($('#cMc').value);
-  $('#cClientNote').textContent=ok?'Installs Sodium, Lithium, FerriteCore, Entity Culling and Fabric API, plus Pioneers shaders and coloured lighting on 1.21.1 (other versions coming).':'The client is Fabric-only for now, so nothing is installed here.';
+  $('#cClientNote').textContent=ok?'Installs Fabric API, Sodium, Lithium, FerriteCore, Entity Culling and C2ME (plus ModernFix and Noisium on 1.21.1), and the Pioneers shaders and coloured lighting on 1.21.1.':'The client is Fabric-only for now, so nothing is installed here.';
 }
 $('#cOk').onclick=guard(async()=>{
   const k=(document.querySelector('#cLoader input:checked')||{}).value||'';
@@ -313,13 +335,13 @@ $('#cOk').onclick=guard(async()=>{
 /* ---------- settings ---------- */
 $('#btnSettings').onclick=guard(async()=>{
   const c=await api('/settings'); const st=await api('/state'); state=st;
-  $('#gUser').value=c.username; $('#gMem').value=c.defaultMemoryMB; $('#gJava').value=c.javaPath||''; $('#gAll').checked=c.showAllVersions;
+  $('#gUser').value=c.username; $('#gMem').value=c.defaultMemoryMB; $('#gJava').value=c.javaPath||''; $('#gCf').value=c.curseforgeKey||''; $('#gAll').checked=c.showAllVersions;
   $('#gRoot').textContent=st.root; $('#gJavas').textContent=(st.java||[]).join(', ')||'none yet (downloaded on demand)'; $('#gVer').textContent=st.version;
   $('#dlgSettings').classList.add('on');
 });
 $('#gCancel').onclick=()=>$('#dlgSettings').classList.remove('on');
 $('#gOk').onclick=guard(async()=>{
-  state.config=await api('/settings','PUT',{username:$('#gUser').value,defaultMemoryMB:+$('#gMem').value,javaPath:$('#gJava').value,showAllVersions:$('#gAll').checked});
+  state.config=await api('/settings','PUT',{username:$('#gUser').value,defaultMemoryMB:+$('#gMem').value,javaPath:$('#gJava').value,curseforgeKey:$('#gCf').value.trim(),showAllVersions:$('#gAll').checked});
   $('#dlgSettings').classList.remove('on'); toast('Settings saved');
 });
 
@@ -339,6 +361,71 @@ async function boot(){
   }
 }
 boot().catch(e=>toast(e.message));
+
+/* ---------- import, mods, presets ---------- */
+$('#dJar').onclick=guard(()=>api(`/instances/${sel}/open`,'POST',{what:'jarmods'}));
+$('#btnImport').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=guard(async()=>{
+  const f=$('#importFile').files[0]; $('#importFile').value=''; if(!f) return;
+  toast('Importing '+f.name+'…');
+  const r=await fetch('/api/import?name='+encodeURIComponent(f.name.replace(/\.(mrpack|zip)$/i,'')),{method:'POST',body:f});
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||r.statusText);
+  await refresh(); openDrawer(j.id, j.taskId);
+});
+const fmtN = n => n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'k':String(n);
+async function loadMods(){
+  const i=cur(); if(!i) return;
+  const list=await api(`/instances/${i.id}/mods`);
+  $('#mList').innerHTML = list.length ? list.map(m=>`<div class="row sp" style="padding:4px 0"><span style="${m.disabled?'opacity:.5':''}">${esc(m.name)}</span><span class="row"><button data-tog="${esc(m.name)}" data-en="${m.disabled?1:0}">${m.disabled?'Enable':'Disable'}</button><button class="danger" data-del="${esc(m.name)}">Remove</button></span></div>`).join('') : 'No mods yet.';
+}
+$('#mList').onclick=guard(async e=>{
+  const t=e.target; if(!t.dataset) return;
+  if(t.dataset.del){ if(!confirm('Remove '+t.dataset.del+'?')) return; await api(`/instances/${sel}/mods?name=${encodeURIComponent(t.dataset.del)}`,'DELETE'); }
+  else if(t.dataset.tog){ await api(`/instances/${sel}/mods`,'PUT',{name:t.dataset.tog,enabled:t.dataset.en==='1'}); }
+  else return;
+  loadMods();
+});
+async function searchMods(){
+  const i=cur(); if(!i) return;
+  if(!i.loader){ $('#mHits').innerHTML='<div class="err">This instance has no mod loader. Create it with Fabric, Forge or NeoForge to add mods.</div>'; return; }
+  $('#mHits').innerHTML='<small>Searching…</small>';
+  const hits=await api(`/mods/search?source=${$('#mSrc').value}&q=${encodeURIComponent($('#mQ').value)}&instance=${i.id}`);
+  $('#mHits').innerHTML = hits.length ? hits.map(h=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);align-items:flex-start">${h.icon?`<img class="ico" src="${esc(h.icon)}" alt="">`:'<span class="ico ph">?</span>'}<div style="flex:1;min-width:0"><b>${esc(h.title)}</b> <small>by ${esc(h.author)} · ${fmtN(h.downloads)} downloads</small><div class="meta">${esc(h.description)}</div></div><button class="primary" data-add="${esc(h.id)}" data-src="${esc(h.source)}">Install</button></div>`).join('') : '<small>No results for this Minecraft version and loader.</small>';
+}
+$('#mGo').onclick=guard(searchMods);
+$('#mQ').onkeydown=e=>{ if(e.key==='Enter') guard(searchMods)(); };
+$('#mHits').onclick=guard(async e=>{
+  const b=e.target.closest('[data-add]'); if(!b) return;
+  b.disabled=true; b.textContent='Installing…';
+  try{ const r=await api(`/instances/${sel}/mods`,'POST',{source:b.dataset.src,id:b.dataset.add}); b.textContent='Installed'; toast('Installed: '+r.installed.join(', ')); loadMods(); }
+  catch(err){ b.disabled=false; b.textContent='Install'; throw err; }
+});
+const presetLabel = it => it.path + (it.mode==='keys'?' (keybinds only)':'');
+async function loadPresets(){
+  const i=cur(); if(!i) return;
+  const [items,list]=await Promise.all([api(`/instances/${i.id}/preset-items`),api('/presets')]);
+  $('#pItems').innerHTML = items.length ? items.map((it,n)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--text);margin:2px 0"><input type="checkbox" style="width:auto" data-n="${n}" ${it.mode==='keys'?'checked':''}> ${esc(presetLabel(it))}</label>`).join('') : '<small>Nothing to save yet. Start the game once so it creates its files.</small>';
+  $('#pItems').dataset.items=JSON.stringify(items);
+  $('#pList').innerHTML = list.length ? list.map(p=>`<div class="row sp" style="padding:5px 0;border-bottom:1px solid var(--line)"><span><b>${esc(p.name)}</b> <small>${p.items.map(presetLabel).map(esc).join(', ')}</small></span><span class="row"><button data-apply="${esc(p.name)}">Load into this instance</button><button class="danger" data-pdel="${esc(p.name)}">Delete</button></span></div>`).join('') : '<small>No presets saved yet.</small>';
+}
+$('#pSave').onclick=guard(async()=>{
+  const all=JSON.parse($('#pItems').dataset.items||'[]');
+  const items=[...document.querySelectorAll('#pItems input:checked')].map(c=>all[+c.dataset.n]);
+  $('#pExtra').value.split(',').map(x=>x.trim()).filter(Boolean).forEach(p=>items.push({path:p,mode:'copy'}));
+  const p=await api('/presets','POST',{name:$('#pName').value,instance:sel,items});
+  toast('Saved preset '+p.name); loadPresets();
+});
+$('#pList').onclick=guard(async e=>{
+  const t=e.target;
+  if(t.dataset.apply){
+    if(!confirm(`Load "${t.dataset.apply}" into this instance? Files it replaces are backed up first.`)) return;
+    const r=await api('/presets/apply','POST',{name:t.dataset.apply,instance:sel});
+    toast('Loaded: '+r.applied.join(', ')+'. Backup: '+r.backup);
+  } else if(t.dataset.pdel){
+    if(!confirm('Delete preset '+t.dataset.pdel+'?')) return;
+    await api('/presets?name='+encodeURIComponent(t.dataset.pdel),'DELETE'); loadPresets();
+  }
+});
 </script>
 </body>
 </html>

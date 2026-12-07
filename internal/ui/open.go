@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,7 +15,7 @@ import (
 func OpenApp(url string) {
 	for _, b := range chromiumCandidates() {
 		if p, err := exec.LookPath(b); err == nil {
-			c := exec.Command(p, "--app="+url, "--window-size=1100,760")
+			c := exec.Command(p, windowArgs(url)...)
 			proc.HideWindow(c)
 			if c.Start() == nil {
 				go c.Wait()
@@ -22,7 +23,7 @@ func OpenApp(url string) {
 			}
 		} else if filepath.IsAbs(b) {
 			if _, err := os.Stat(b); err == nil {
-				c := exec.Command(b, "--app="+url, "--window-size=1100,760")
+				c := exec.Command(b, windowArgs(url)...)
 				if c.Start() == nil {
 					go c.Wait()
 					return
@@ -31,6 +32,25 @@ func OpenApp(url string) {
 		}
 	}
 	_ = OpenPath(url)
+}
+
+// Window size of the app window; it is clamped to the screen and centred when
+// the screen size is known.
+const winW, winH = 980, 660
+
+func windowArgs(url string) []string {
+	w, h := winW, winH
+	args := []string{"--app=" + url}
+	if sw, sh := screenSize(); sw > 0 && sh > 0 {
+		if w > sw-40 {
+			w = sw - 40
+		}
+		if h > sh-80 {
+			h = sh - 80
+		}
+		args = append(args, fmt.Sprintf("--window-position=%d,%d", (sw-w)/2, (sh-h)/2))
+	}
+	return append(args, fmt.Sprintf("--window-size=%d,%d", w, h))
 }
 
 func chromiumCandidates() []string {

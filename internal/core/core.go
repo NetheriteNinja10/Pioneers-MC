@@ -77,6 +77,7 @@ type Config struct {
 	DefaultMemoryMB int    `json:"defaultMemoryMB"`
 	JavaPath        string `json:"javaPath"` // optional global override; empty = auto-download
 	ShowAllVersions bool   `json:"showAllVersions"`
+	CurseForgeKey   string `json:"curseforgeKey,omitempty"` // needed for CurseForge packs and mods
 }
 
 func DefaultConfig() Config {
@@ -130,6 +131,8 @@ type Endpoints struct {
 	ForgeMaven       string
 	ForgePromos      string
 	NeoForgeMaven    string
+	ModrinthAPI      string
+	CurseForgeAPI    string
 }
 
 func DefaultEndpoints() Endpoints {
@@ -144,5 +147,7 @@ func DefaultEndpoints() Endpoints {
 		ForgeMaven:       "https://maven.minecraftforge.net",
 		ForgePromos:      "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
 		NeoForgeMaven:    "https://maven.neoforged.net",
+		ModrinthAPI:      "https://api.modrinth.com",
+		CurseForgeAPI:    "https://api.curseforge.com",
 	}
 }

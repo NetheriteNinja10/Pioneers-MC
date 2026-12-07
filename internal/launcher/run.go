@@ -2,6 +2,7 @@ package launcher
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,6 +30,12 @@ func readJSON(path string, v any) error {
 // launches the game afterwards. It returns the task to follow; if the
 // instance is already busy the existing task is returned and started is false.
 func (l *Launcher) Start(ref string, play bool) (t *task.Task, started bool, err error) {
+	return l.startWith(ref, play, nil)
+}
+
+// startWith is Start plus an optional step that runs first (used to unpack a
+// modpack into a freshly created instance).
+func (l *Launcher) startWith(ref string, play bool, pre func(context.Context, task.Reporter) error) (t *task.Task, started bool, err error) {
 	in, err := l.Store.Find(ref)
 	if err != nil {
 		return nil, false, err
@@ -37,16 +44,28 @@ func (l *Launcher) Start(ref string, play bool) (t *task.Task, started bool, err
 	if !ok {
 		return t, false, nil
 	}
-	go l.run(t, in.ID, play)
+	go l.run(t, in.ID, play, pre)
 	return t, true, nil
 }
 
-func (l *Launcher) run(t *task.Task, id string, play bool) {
+func (l *Launcher) run(t *task.Task, id string, play bool, pre func(context.Context, task.Reporter) error) {
 	ctx := t.Ctx
 	in, err := l.Store.Get(id)
 	if err != nil {
 		t.Finish(err, 0)
 		return
+	}
+	if pre != nil {
+		if err := pre(ctx, t); err != nil {
+			if ctx.Err() != nil {
+				t.Logf("Cancelled.")
+				t.Finish(nil, 0)
+				return
+			}
+			t.Logf("ERROR: %v", err)
+			t.Finish(err, 0)
+			return
+		}
 	}
 	plan, err := l.Prepare(ctx, in, t)
 	if err != nil {

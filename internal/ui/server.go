@@ -232,6 +232,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		writeJSON(w, 200, c)
 	})
+	s.extras(api)
 	return s.guard(mux)
 }
 
@@ -407,6 +408,7 @@ func (s *Server) open(w http.ResponseWriter, r *http.Request) {
 		"":          game,
 		"minecraft": game,
 		"mods":      filepath.Join(game, "mods"),
+		"jarmods":   filepath.Join(game, "jarmods"),
 		"saves":     filepath.Join(game, "saves"),
 		"config":    filepath.Join(game, "config"),
 		"logs":      filepath.Join(game, "logs"),

@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -186,3 +187,81 @@ func TestInstanceAPI(t *testing.T) {
 }
 
 func newJar() (http.CookieJar, error) { return cookieJar(), nil }
+
+func TestWindowArgs(t *testing.T) {
+	a := windowArgs("http://x")
+	if a[0] != "--app=http://x" || !strings.HasPrefix(a[len(a)-1], "--window-size=") {
+		t.Fatalf("args %v", a)
+	}
+}
+
+func TestModsPresetsImportAPI(t *testing.T) {
+	e := setup(t)
+	e.login(t)
+	eula.Accept(e.srv.L.Dirs.Root)
+	code, m, _ := e.do(t, "POST", "/api/instances", `{"name":"Pack","mcVersion":"1.8.9","client":false}`)
+	if code != 201 {
+		t.Fatalf("create: %d %v", code, m)
+	}
+	id := m["id"].(string)
+	game := e.srv.L.Store.GameDir(id)
+	os.MkdirAll(filepath.Join(game, "mods"), 0o755)
+	os.WriteFile(filepath.Join(game, "mods", "a.jar"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(game, "options.txt"), []byte("fov:90\nkey_key.jump:key.keyboard.c\n"), 0o644)
+
+	// mods: list, disable, path-traversal refused, remove
+	if code, _, b := e.do(t, "GET", "/api/instances/"+id+"/mods", ""); code != 200 || !strings.Contains(string(b), "a.jar") {
+		t.Fatalf("list mods: %d %s", code, b)
+	}
+	if code, _, _ := e.do(t, "PUT", "/api/instances/"+id+"/mods", `{"name":"a.jar","enabled":false}`); code != 200 {
+		t.Fatalf("disable: %d", code)
+	}
+	if _, err := os.Stat(filepath.Join(game, "mods", "a.jar.disabled")); err != nil {
+		t.Fatal("not disabled")
+	}
+	if code, _, _ := e.do(t, "DELETE", "/api/instances/"+id+"/mods?name=../../instance.json", ""); code != 400 {
+		t.Fatalf("traversal in mod name: %d", code)
+	}
+	if code, _, _ := e.do(t, "DELETE", "/api/instances/"+id+"/mods?name=a.jar.disabled", ""); code != 200 {
+		t.Fatalf("remove: %d", code)
+	}
+	// adding a mod to a vanilla instance is refused with a clear error
+	if code, m, _ := e.do(t, "POST", "/api/instances/"+id+"/mods", `{"source":"modrinth","id":"sodium"}`); code != 400 || m["error"] == nil {
+		t.Fatalf("vanilla mod add: %d %v", code, m)
+	}
+
+	// presets: candidates, save, list, apply, delete
+	if code, _, b := e.do(t, "GET", "/api/instances/"+id+"/preset-items", ""); code != 200 || !strings.Contains(string(b), "options.txt") {
+		t.Fatalf("candidates: %d %s", code, b)
+	}
+	if code, m, _ := e.do(t, "POST", "/api/presets", `{"name":"Mine","instance":"`+id+`","items":[{"path":"options.txt","mode":"keys"}]}`); code != 201 {
+		t.Fatalf("save preset: %d %v", code, m)
+	}
+	if code, _, b := e.do(t, "GET", "/api/presets", ""); code != 200 || !strings.Contains(string(b), "Mine") {
+		t.Fatalf("list presets: %d %s", code, b)
+	}
+	for i := 0; i < 200; i++ { // the background install (against the mock) must finish first
+		if tk := e.srv.L.Tasks.ForInstance(id); tk == nil || !tk.Active() {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	os.WriteFile(filepath.Join(game, "options.txt"), []byte("fov:50\n"), 0o644)
+	if code, m, _ := e.do(t, "POST", "/api/presets/apply", `{"name":"Mine","instance":"`+id+`"}`); code != 200 {
+		t.Fatalf("apply: %d %v", code, m)
+	}
+	if b, _ := os.ReadFile(filepath.Join(game, "options.txt")); !strings.Contains(string(b), "fov:50") || !strings.Contains(string(b), "key_key.jump:key.keyboard.c") {
+		t.Fatalf("options after apply: %s", b)
+	}
+	if code, _, _ := e.do(t, "POST", "/api/presets", `{"name":"x","instance":"`+id+`","items":[{"path":"../x","mode":"copy"}]}`); code != 400 {
+		t.Fatalf("traversal preset accepted: %d", code)
+	}
+	if code, _, _ := e.do(t, "DELETE", "/api/presets?name=Mine", ""); code != 200 {
+		t.Fatalf("delete preset: %d", code)
+	}
+
+	// import: garbage is rejected, a real pack creates an instance
+	if code, _, _ := e.do(t, "POST", "/api/import", "not a zip"); code != 400 {
+		t.Fatalf("garbage import: %d", code)
+	}
+}

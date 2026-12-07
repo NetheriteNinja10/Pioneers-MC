@@ -19,6 +19,7 @@ import (
 	"pioneers-mc/internal/installer"
 	"pioneers-mc/internal/instance"
 	"pioneers-mc/internal/launcher"
+	"pioneers-mc/internal/preset"
 	"pioneers-mc/internal/task"
 	"pioneers-mc/internal/ui"
 )
@@ -36,6 +37,13 @@ Usage: pioneers-mc [--home DIR] <command> [options]
   launch <instance>              install what is missing and start the game
   prepare <instance>             download everything without starting the game
   delete <instance>              delete an instance
+  import <file.mrpack|file.zip> [--name N]   create an instance from a Modrinth or CurseForge modpack
+  mods search <instance> <query> [--source modrinth|curseforge]
+  mods add <instance> <id> [--source modrinth|curseforge]
+  mods list <instance>
+  preset save <name> --from <instance> [--keys] [--all-common] [path...]   save keybinds/options/configs
+  preset load <name> --to <instance>
+  preset list | preset delete <name>
   versions [--all]               list Minecraft versions
   loaders <mc-version>           list mod loader builds for a Minecraft version
   eula [accept]                  show the EULA / accept it non-interactively
@@ -193,6 +201,146 @@ func run(home, cmd string, args []string) error {
 			return err
 		}
 		return follow(ctx, t)
+
+	case "import":
+		if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+			return errors.New("usage: import <modpack file> [--name N]")
+		}
+		file := args[0]
+		name := fs.String("name", "", "instance name (default: the pack's name)")
+		if err := fs.Parse(args[1:]); err != nil {
+			return fail(err)
+		}
+		in, t, err := l.ImportPack(ctx, file, *name)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Importing into %q (%s)\n", in.Name, in.ID)
+		return follow(ctx, t)
+
+	case "mods":
+		if len(args) < 2 {
+			return errors.New("usage: mods search|add|list <instance> ...")
+		}
+		sub, inst := args[0], args[1]
+		rest := args[2:]
+		src := fs.String("source", "modrinth", "modrinth or curseforge")
+		switch sub {
+		case "list":
+			in, err := l.Store.Find(inst)
+			if err != nil {
+				return err
+			}
+			mods, err := l.ListMods(in.ID)
+			if err != nil {
+				return err
+			}
+			for _, m := range mods {
+				fmt.Printf("%s%s\n", m.Name, map[bool]string{true: "  (disabled)"}[m.Disabled])
+			}
+			return nil
+		case "search", "add":
+			if len(rest) == 0 || strings.HasPrefix(rest[0], "-") {
+				return fmt.Errorf("usage: mods %s <instance> <%s> [--source S]", sub, map[string]string{"search": "query", "add": "id"}[sub])
+			}
+			arg := rest[0]
+			if err := fs.Parse(rest[1:]); err != nil {
+				return fail(err)
+			}
+			in, err := l.Store.Find(inst)
+			if err != nil {
+				return err
+			}
+			if sub == "search" {
+				hits, err := l.SearchMods(ctx, *src, arg, in.ID)
+				if err != nil {
+					return err
+				}
+				for _, h := range hits {
+					fmt.Printf("%-12s %-32s %s\n", h.ID, h.Title, h.Author)
+				}
+				return nil
+			}
+			files, err := l.AddMod(ctx, in.ID, *src, arg, task.Nop)
+			for _, f := range files {
+				fmt.Println("installed", f)
+			}
+			return err
+		}
+		return errors.New("usage: mods search|add|list <instance> ...")
+
+	case "preset":
+		if len(args) == 0 {
+			return errors.New("usage: preset save|load|list|delete ...")
+		}
+		sub, rest := args[0], args[1:]
+		switch sub {
+		case "list":
+			for _, p := range preset.List(l.PresetsDir()) {
+				fmt.Printf("%s (%d items)\n", p.Name, len(p.Items))
+			}
+			return nil
+		case "delete":
+			if len(rest) != 1 {
+				return errors.New("usage: preset delete <name>")
+			}
+			return preset.Delete(l.PresetsDir(), rest[0])
+		case "save":
+			if len(rest) == 0 || strings.HasPrefix(rest[0], "-") {
+				return errors.New("usage: preset save <name> --from <instance> [--keys] [--all-common] [path...]")
+			}
+			name := rest[0]
+			from := fs.String("from", "", "instance to save from")
+			keys := fs.Bool("keys", false, "save only the keybinds of options.txt")
+			all := fs.Bool("all-common", false, "save options, server list and configs")
+			if err := fs.Parse(rest[1:]); err != nil {
+				return fail(err)
+			}
+			in, err := l.Store.Find(*from)
+			if err != nil {
+				return err
+			}
+			var items []preset.Item
+			if *keys {
+				items = append(items, preset.Item{Path: "options.txt", Mode: preset.ModeKeys})
+			}
+			if *all {
+				for _, it := range preset.Common(l.Store.GameDir(in.ID)) {
+					if it.Mode == preset.ModeCopy {
+						items = append(items, it)
+					}
+				}
+			}
+			for _, pth := range fs.Args() {
+				items = append(items, preset.Item{Path: pth, Mode: preset.ModeCopy})
+			}
+			p, err := l.SavePreset(in.ID, name, items)
+			if err != nil {
+				return err
+			}
+			fmt.Printf("Saved preset %q with %d item(s)\n", p.Name, len(p.Items))
+			return nil
+		case "load":
+			if len(rest) == 0 || strings.HasPrefix(rest[0], "-") {
+				return errors.New("usage: preset load <name> --to <instance>")
+			}
+			name := rest[0]
+			to := fs.String("to", "", "instance to apply to")
+			if err := fs.Parse(rest[1:]); err != nil {
+				return fail(err)
+			}
+			in, err := l.Store.Find(*to)
+			if err != nil {
+				return err
+			}
+			applied, backup, err := l.ApplyPreset(in.ID, name)
+			if err != nil {
+				return err
+			}
+			fmt.Printf("Applied: %s\nReplaced files were backed up to %s\n", strings.Join(applied, ", "), backup)
+			return nil
+		}
+		return errors.New("usage: preset save|load|list|delete ...")
 
 	case "delete":
 		if len(args) != 1 {

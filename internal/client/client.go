@@ -54,6 +54,15 @@ var Targets = []Target{
 		{ID: "pioneers-renderer", File: "pioneers-renderer-0.1.0-mc1.21.1.jar",
 			URL:  "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.1.0/pioneers-renderer-0.1.0-mc1.21.1.jar",
 			SHA1: "0a773d9241bff262070fa5f0a014ee2ef2b36eea", Size: 146140},
+		{ID: "modernfix", File: "modernfix-fabric-5.25.1+mc1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/nmDcB62a/versions/NnNX8LBn/modernfix-fabric-5.25.1%2Bmc1.21.1.jar",
+			SHA1: "4ab39e9c736e7204146792c545ec5b29fc0a3872", Size: 471258},
+		{ID: "noisium", File: "noisium-fabric-2.3.0+mc1.21-1.21.1.jar",
+			URL:  "https://cdn.modrinth.com/data/KuNKN7d2/versions/4sGQgiu2/noisium-fabric-2.3.0%2Bmc1.21-1.21.1.jar",
+			SHA1: "642a672cfc60ff1e1262a39d7e160b1381c5120c", Size: 216183},
+		{ID: "c2me-fabric", File: "c2me-fabric-mc1.21.1-0.4.0-alpha.0.30.jar",
+			URL:  "https://cdn.modrinth.com/data/VSNURh3q/versions/KxcgERSN/c2me-fabric-mc1.21.1-0.4.0-alpha.0.30.jar",
+			SHA1: "7ce266eb1d7ff617751ed1f0ebb203662ed641b3", Size: 3810456},
 	}},
 	{MC: "1.21.11", Loader: "fabric", Components: []Component{
 		{ID: "fabric-api", File: "fabric-api-0.141.7+1.21.11.jar",
@@ -71,6 +80,9 @@ var Targets = []Target{
 		{ID: "entityculling", File: "entityculling-fabric-1.12.2-mc1.21.11.jar",
 			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/bTu42fvx/entityculling-fabric-1.12.2-mc1.21.11.jar",
 			SHA1: "6e3ea8f9c8bc14ac91328314f4b270b6cf6927ab", Size: 1543912},
+		{ID: "c2me-fabric", File: "c2me-fabric-mc1.21.11-0.3.6.0.0.jar",
+			URL:  "https://cdn.modrinth.com/data/VSNURh3q/versions/olrVZpJd/c2me-fabric-mc1.21.11-0.3.6.0.0.jar",
+			SHA1: "587f9a3d9e4591e8e1a1c3eda61ed2f7bfa5dc46", Size: 4687147},
 	}},
 	{MC: "26.3", Loader: "fabric", Components: []Component{
 		{ID: "fabric-api", File: "fabric-api-0.168.0+26.3.jar",
@@ -88,6 +100,9 @@ var Targets = []Target{
 		{ID: "entityculling", File: "entityculling-fabric-1.12.2-mc26.3.jar",
 			URL:  "https://cdn.modrinth.com/data/NNAgCjsB/versions/42iHT1ru/entityculling-fabric-1.12.2-mc26.3.jar",
 			SHA1: "56c3a85e1e665526861a701e6fcd0d65e922dd11", Size: 1522839},
+		{ID: "c2me-fabric", File: "c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar",
+			URL:  "https://cdn.modrinth.com/data/VSNURh3q/versions/uJXIGMNg/c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar",
+			SHA1: "de15fbe4ca4357271d07771f0d31507702d0ce27", Size: 4706917},
 	}},
 }
 
