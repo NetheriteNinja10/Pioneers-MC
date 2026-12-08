@@ -40,6 +40,8 @@ Mojang's manifest can be chosen with "Show all versions" but is untested.
 An animated background costs some processor time (about 15% of one core in a large window on a scaled display).
 It pauses while the window is minimised and while a game is running. A still picture costs nothing.
 
+*Settings* also sets the **window icon** (title bar and taskbar) from any of those picture types.
+
 ## Pioneers client
 
 New instances have **Use the Pioneers client** ticked by default (`create --no-client` or the checkbox to turn it
@@ -61,7 +63,7 @@ the vanilla renderer path (no per-pixel shadows).
 
 ## Modpacks, mods, jarmods and presets
 
-- **Import modpacks**: *Import modpack* in the window (or `import <file>`) takes a Modrinth `.mrpack` or a CurseForge
+- **Import modpacks**: *Import* > *Choose file* in the window (or `import <file>`) takes a Modrinth `.mrpack` or a CurseForge
   `.zip` and creates an instance with the right Minecraft, loader and files. Downloads are hash-checked, pack paths
   cannot escape the instance folder, and Modrinth packs may only download from the hosts the format allows.
 - **Add mods from inside the launcher**: the *Mods* tab of an instance searches Modrinth or CurseForge for mods that fit
@@ -78,6 +80,41 @@ the vanilla renderer path (no per-pixel shadows).
   configs, or any path) under a name and loads them into another instance, for example after moving to an updated
   modpack for a server. Keybinds-only mode merges just the `key_*` lines so other settings stay. Replaced files are
   backed up to `<instance>/preset-backups/` (`preset save|load|list|delete` on the CLI).
+- **Shader presets** save the shader packs and shader settings (Iris, Oculus, OptiFine, Pioneers renderer).
+- **Sharing presets**: *Export* writes a `.pmcpreset` file and *Import* adds one. A preset holding mod files warns
+  before it is loaded.
+
+## Importing from other launchers
+
+*Import* lists the instances of the vanilla launcher, Prism Launcher, ATLauncher, CurseForge and the Modrinth App,
+and copies the one you pick (worlds, mods, configs, packs; not logs). The original is not changed. Accounts are not
+imported. For anything else, including Feather and Lunar, use *New* and **Copy files from** with its game folder
+(those two normally use `.minecraft`). Prism and Modrinth support is tested with sample data only.
+
+## Modpacks that update from GitHub
+
+Give an instance a **GitHub repo** (in *New*, *Import* or the *Instance* tab) and every start checks the repo's
+releases and updates the pack if there is a newer one. Drafts and pre-releases are ignored; the repo must be public.
+If GitHub cannot be reached, the installed version starts as it is.
+
+**Pack name** picks one pack from releases that hold several. A release file belongs to the pack `name` when it is
+called `name.zip`, `name-<version>.zip` or `name-<version>.mrpack`; so `modpackA-lite` only ever gets
+`modpackA-lite` files. A full pack is a Modrinth, CurseForge or plain zip (game folder layout; creating an instance
+straight from a repo needs one of the first two).
+
+A **patch** is a zip with `patch` after the name, such as `modpackA-lite-1.3-patch.zip`, holding:
+
+```
+removed.txt              one path per line, such as mods/old-mod.jar or config/oldmod
+mods/new-mod.jar         new and changed files, in the folders they belong in
+config/newmod/a.toml
+patch.json               only if versions change: {"minecraft": "1.21.1", "loader": "fabric", "loaderVersion": "0.16.14"}
+```
+
+Each patch is relative to the release before it. Patches are used when every release since the installed one has one;
+otherwise the newest full pack is downloaded. Updates never overwrite `saves`, `options.txt` or `servers.dat`, keep
+mods you disabled and mods you added, and move whatever they replace to `<instance>/pack-backups/`.
+When a repo is added to an instance that already has mods, the first full update moves those mods to the backup.
 
 ## Install
 

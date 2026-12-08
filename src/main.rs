@@ -5,6 +5,7 @@ mod core;
 mod dl;
 mod eula;
 mod gui;
+mod import;
 mod installer;
 mod instance;
 mod javart;
@@ -13,6 +14,7 @@ mod loader;
 mod mc;
 mod pack;
 mod preset;
+mod sqlite;
 mod task;
 #[cfg(test)]
 mod testutil;
@@ -32,16 +34,20 @@ Commands:
   ui                      open the launcher window (default)
   list                    list instances
   create <name> --mc VER [--loader fabric|forge|neoforge] [--loader-version V] [--memory MB] [--no-client]
+  create <name> --repo URL [--pack NAME]    follow a GitHub modpack's releases
   launch <instance>       install if needed and start the game
   prepare <instance>      download everything without starting
   delete <instance>
-  import <pack file> [--name N]             Modrinth .mrpack or CurseForge .zip
+  import <pack file> [--name N] [--repo URL --pack NAME]   Modrinth .mrpack or CurseForge .zip
+  launchers               list instances of other launchers
+  migrate <number>        copy one of those into this launcher
   mods list <instance>
   mods search <instance> <query> [--source modrinth|curseforge]
   mods add <instance> <project id> [--source modrinth|curseforge]
   preset list | delete <name>
   preset save <name> --from <instance> [--files a,b] [--keys]
   preset load <name> --to <instance>
+  preset export <name> <file> | import <file>
   versions [--all]
   loaders <minecraft version>
   install [--dir D] [--accept-eula] [--no-shortcuts]
@@ -57,7 +63,7 @@ struct Args {
     flags: Vec<(String, String)>,
 }
 
-const VALUE_FLAGS: [&str; 10] = ["mc", "loader", "loader-version", "memory", "name", "source", "from", "files", "to", "dir"];
+const VALUE_FLAGS: [&str; 12] = ["mc", "loader", "loader-version", "memory", "name", "source", "from", "files", "to", "dir", "repo", "pack"];
 
 impl Args {
     fn parse(raw: &[String]) -> Result<Args> {
@@ -143,7 +149,7 @@ fn run(home: PathBuf, cmd: &str, raw: &[String]) -> Result<()> {
             println!("Accepted: {}", eula::accepted(&root));
             return Ok(());
         }
-        "ui" | "list" | "create" | "launch" | "prepare" | "delete" | "import" | "mods" | "preset" | "versions" | "loaders" => {}
+        "ui" | "list" | "create" | "launch" | "prepare" | "delete" | "import" | "mods" | "preset" | "versions" | "loaders" | "launchers" | "migrate" => {}
         other => {
             eprintln!("unknown command {other:?}\n\n{USAGE}");
             std::process::exit(2);
@@ -162,6 +168,18 @@ fn run(home: PathBuf, cmd: &str, raw: &[String]) -> Result<()> {
                 let loader = loader::display(&i.loader);
                 println!("{:<24} {:<10} {:<9} {}", i.id, i.mc_version, loader, i.name);
             }
+        }
+        "create" if a.has("repo") => {
+            let wanted = instance::Instance {
+                name: a.word(0, "name")?.into(),
+                pack_name: a.get("pack").into(),
+                memory_mb: a.get("memory").parse().unwrap_or(0),
+                client: Some(false),
+                ..Default::default()
+            };
+            let (i, task) = l.new_from_repo(&cancel, a.get("repo"), wanted)?;
+            println!("Created {}", i.id);
+            follow(&task)?;
         }
         "create" => {
             let i = l.new_instance(
@@ -191,7 +209,20 @@ fn run(home: PathBuf, cmd: &str, raw: &[String]) -> Result<()> {
             println!("Deleted {}", i.id);
         }
         "import" => {
-            let (i, task) = l.import_pack(&cancel, a.word(0, "pack file")?.as_ref(), a.get("name"))?;
+            let (i, task) = l.import_pack(&cancel, a.word(0, "pack file")?.as_ref(), a.get("name"), a.get("repo"), a.get("pack"))?;
+            println!("Created {}", i.id);
+            follow(&task)?;
+        }
+        "launchers" => {
+            for (n, f) in import::find(&import::Places::host()).iter().enumerate() {
+                println!("{:>3}  {:<17} {:<10} {:<9} {}", n + 1, f.source, f.mc, loader::display(&f.loader), f.name);
+            }
+        }
+        "migrate" => {
+            let found = import::find(&import::Places::host());
+            let n: usize = a.word(0, "number from the launchers list")?.parse()?;
+            let f = n.checked_sub(1).and_then(|n| found.get(n)).ok_or_else(|| anyhow!("no instance number {n}"))?;
+            let (i, task) = l.migrate(&cancel, f)?;
             println!("Created {}", i.id);
             follow(&task)?;
         }
@@ -215,7 +246,9 @@ fn run(home: PathBuf, cmd: &str, raw: &[String]) -> Result<()> {
                 other => bail!("unknown mods command {other:?}"),
             }
         }
-        "preset" => match a.word(0, "subcommand (list, save, load, delete)")? {
+        "preset" => match a.word(0, "subcommand (list, save, load, delete, export, import)")? {
+            "export" => preset::export(&l.presets_dir(), a.word(1, "preset name")?, a.word(2, "file")?.as_ref())?,
+            "import" => println!("Imported {}", preset::import(&l.presets_dir(), a.word(1, "file")?.as_ref())?.name),
             "list" => {
                 for p in preset::list(&l.presets_dir()) {
                     println!("{}: {}", p.name, p.items.iter().map(|i| i.label()).collect::<Vec<_>>().join(", "));

@@ -166,6 +166,7 @@ pub struct Endpoints {
     pub neoforge_maven: String,
     pub modrinth_api: String,
     pub curseforge_api: String,
+    pub github_api: String,
 }
 
 impl Default for Endpoints {
@@ -183,6 +184,7 @@ impl Default for Endpoints {
             neoforge_maven: "https://maven.neoforged.net".into(),
             modrinth_api: "https://api.modrinth.com".into(),
             curseforge_api: "https://api.curseforge.com".into(),
+            github_api: "https://api.github.com".into(),
         }
     }
 }

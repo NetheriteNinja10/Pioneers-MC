@@ -37,6 +37,22 @@ pub struct Preset {
     pub items: Vec<Item>,
 }
 
+/// Where shader packs and shader settings live (Iris, Oculus, OptiFine and the
+/// Pioneers renderer).
+const SHADERS: [&str; 5] =
+    ["shaderpacks", "optionsshaders.txt", "config/iris.properties", "config/oculus.properties", "config/pioneers_renderer"];
+
+impl Preset {
+    pub fn is_shader(&self) -> bool {
+        self.items.iter().all(|i| SHADERS.contains(&i.path.as_str()))
+    }
+}
+
+/// The shader files that exist in this game folder.
+pub fn shaders(game: &Path) -> Vec<Item> {
+    SHADERS.iter().filter(|p| game.join(p).exists()).map(|p| Item::new(p, COPY)).collect()
+}
+
 fn dir_of(root: &Path, name: &str) -> Result<PathBuf> {
     let mut slug = String::new();
     for c in name.to_lowercase().chars() {
@@ -184,6 +200,85 @@ pub fn delete(root: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
+fn files_of(dir: &Path) -> Vec<String> {
+    crate::pack::update::files_in(dir)
+}
+
+/// Whether the preset carries mods or other programs, worth a warning before
+/// loading one that came from someone else.
+pub fn has_programs(root: &Path, name: &str) -> bool {
+    dir_of(root, name).is_ok_and(|d| files_of(&d).iter().any(|f| f.to_ascii_lowercase().ends_with(".jar")))
+}
+
+/// Writes a preset as a single file that `import` reads.
+pub fn export(root: &Path, name: &str, to: &Path) -> Result<()> {
+    let dir = dir_of(root, name)?;
+    if !dir.join("preset.json").is_file() {
+        bail!("no preset {name:?}");
+    }
+    let mut zip = zip::ZipWriter::new(fs::File::create(to)?);
+    for rel in files_of(&dir) {
+        zip.start_file(rel.as_str(), zip::write::SimpleFileOptions::default())?;
+        std::io::copy(&mut fs::File::open(dir.join(&rel))?, &mut zip)?;
+    }
+    zip.finish()?;
+    Ok(())
+}
+
+/// Adds an exported preset. A taken name gets a number.
+pub fn import(root: &Path, file: &Path) -> Result<Preset> {
+    let mut zip = zip::ZipArchive::new(fs::File::open(file)?).context("not a preset file")?;
+    let mut p: Preset = {
+        let entry = zip.by_name("preset.json").context("not a preset file")?;
+        serde_json::from_reader(std::io::Read::take(entry, 1 << 20)).context("bad preset.json")?
+    };
+    validate(&p.items)?;
+    let wanted = p.name.trim().to_string();
+    let mut dir = dir_of(root, &wanted)?;
+    p.name = wanted.clone();
+    for n in 2.. {
+        if !dir.exists() {
+            break;
+        }
+        p.name = format!("{} {n}", wanted.chars().take(58).collect::<String>());
+        dir = dir_of(root, &p.name)?;
+        if n > 999 {
+            bail!("too many presets called {wanted:?}");
+        }
+    }
+    let tmp = dir.with_extension("tmp");
+    let _ = fs::remove_dir_all(&tmp);
+    let result = (|| -> Result<()> {
+        let mut total = 0;
+        for i in 0..zip.len() {
+            let mut e = zip.by_index(i)?;
+            if e.is_dir() {
+                continue;
+            }
+            let rel = safe_rel(e.name())?;
+            // Only what the item list names; nothing else could be applied anyway.
+            let listed = p.items.iter().any(|item| stored(&tmp, item).is_ok_and(|s| tmp.join(&rel).starts_with(s)));
+            if !listed {
+                continue;
+            }
+            let out = tmp.join(rel);
+            fs::create_dir_all(out.parent().context("bad path")?)?;
+            total += std::io::copy(&mut std::io::Read::take(&mut e, MAX_BYTES + 1), &mut fs::File::create(out)?)?;
+            if total > MAX_BYTES {
+                bail!("preset is too large (max 256 MB)");
+            }
+        }
+        fs::create_dir_all(&tmp)?;
+        write_json(&tmp.join("preset.json"), &p)?;
+        fs::rename(&tmp, &dir)?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_dir_all(&tmp);
+    }
+    result.map(|()| p)
+}
+
 /// Applies a preset, backing up whatever it replaces. Returns what was applied.
 pub fn apply(root: &Path, name: &str, game: &Path, backup: &Path) -> Result<Vec<String>> {
     let dir = dir_of(root, name)?;
@@ -232,5 +327,23 @@ mod tests {
         delete(&root, "My Server").unwrap();
         assert!(list(&root).is_empty());
         assert!(save(&root, &a, "x", &[Item::new("../../etc", COPY)]).is_err());
+    }
+
+    #[test]
+    fn shader_presets_export_and_import() {
+        let d = crate::testutil::temp("preset-export");
+        let (root, game, file) = (d.join("presets"), d.join("game"), d.join("p.pmcpreset"));
+        fs::create_dir_all(game.join("shaderpacks")).unwrap();
+        fs::create_dir_all(game.join("config")).unwrap();
+        fs::write(game.join("shaderpacks/a.zip"), "pack").unwrap();
+        fs::write(game.join("config/iris.properties"), "shaderPack=a.zip").unwrap();
+        let p = save(&root, &game, "Sunny", &shaders(&game)).unwrap();
+        assert!(p.is_shader() && !has_programs(&root, "Sunny"));
+        export(&root, "Sunny", &file).unwrap();
+        assert_eq!(import(&root, &file).unwrap().name, "Sunny 2");
+        let other = d.join("other");
+        apply(&root, "Sunny 2", &other, &d.join("backup")).unwrap();
+        assert_eq!(fs::read_to_string(other.join("shaderpacks/a.zip")).unwrap(), "pack");
+        assert!(import(&root, &game.join("shaderpacks/a.zip")).is_err());
     }
 }

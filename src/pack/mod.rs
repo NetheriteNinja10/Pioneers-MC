@@ -1,6 +1,7 @@
 //! Modrinth (.mrpack) and CurseForge (.zip) modpacks, and adding single mods.
 
 pub mod sites;
+pub mod update;
 
 #[cfg(test)]
 mod tests;
@@ -62,6 +63,12 @@ fn read_meta(zip: &mut zip::ZipArchive<fs::File>, name: &str) -> Result<Option<V
 
 fn text(v: &Value) -> String {
     v.as_str().unwrap_or("").to_string()
+}
+
+/// Whether the file is a Modrinth or CurseForge pack rather than a plain zip.
+pub fn is_pack(path: &Path) -> bool {
+    let zip = fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok());
+    zip.is_some_and(|z| z.index_for_name("modrinth.index.json").is_some() || z.index_for_name("manifest.json").is_some())
 }
 
 pub fn open(path: &Path) -> Result<Pack> {

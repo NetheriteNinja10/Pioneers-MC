@@ -102,3 +102,69 @@ fn prepares_a_vanilla_instance_from_a_mock() {
     assert!(plan.args.iter().any(|a| a.contains("lib") || a.contains("a-1.jar")));
     assert!(l.new_instance(&c, Instance { name: "x".into(), mc_version: "9.9".into(), ..Instance::default() }).is_err());
 }
+
+/// An instance following a repository: full pack first, then a patch, then
+/// GitHub being unreachable.
+#[test]
+fn a_github_pack_installs_patches_and_survives_failures() {
+    let zip_of = |files: &[(&str, &str)]| {
+        let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (name, body) in files {
+            z.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(body.as_bytes()).unwrap();
+        }
+        z.finish().unwrap().into_inner()
+    };
+    let full = zip_of(&[("mods/a.jar", "a1"), ("mods/b.jar", "b1"), ("config/c.txt", "c1")]);
+    let patch = zip_of(&[("removed.txt", "mods/b.jar"), ("mods/d.jar", "d2")]);
+    let state = Arc::new(std::sync::atomic::AtomicUsize::new(1));
+    let base = Arc::new(Mutex::new(String::new()));
+    let (s2, b2) = (state.clone(), base.clone());
+    let srv = serve(move |path| {
+        let url = b2.lock().unwrap().clone();
+        let stage = s2.load(std::sync::atomic::Ordering::SeqCst);
+        let release = |tag: &str, day: u32, name: &str, size: usize| {
+            format!(
+                r#"{{"tag_name":"{tag}","published_at":"2026-01-0{day}T00:00:00Z","assets":[{{"name":"{name}","size":{size},"browser_download_url":"{url}/{name}"}}]}}"#
+            )
+        };
+        match path {
+            "/pack-1.zip" => (200, full.clone()),
+            "/pack-2-patch.zip" => (200, patch.clone()),
+            _ if path.starts_with("/repos/me/p/releases") && stage < 3 => {
+                let mut list = vec![release("v1", 1, "pack-1.zip", full.len())];
+                if stage == 2 {
+                    list.push(release("v2", 2, "pack-2-patch.zip", patch.len()));
+                }
+                (200, format!("[{}]", list.join(",")).into_bytes())
+            }
+            _ => (404, Vec::new()),
+        }
+    });
+    *base.lock().unwrap() = srv.url.clone();
+    let l = Launcher::new(Dirs::new(temp("github")), Endpoints { github_api: srv.url.clone(), ..Endpoints::default() }).unwrap();
+    let mut i = l.store.create(Instance { name: "G".into(), mc_version: "1.0".into(), repo: "me/p".into(), memory_mb: 1024, ..Instance::default() }).unwrap();
+    struct Quiet;
+    impl Reporter for Quiet {
+        fn stage(&self, _: &str) {}
+        fn frac(&self, _: f64) {}
+        fn log(&self, _: String) {}
+    }
+    let game = l.store.game_dir(&i.id);
+    let c = Cancel::default();
+    l.update_pack(&c, &mut i, &Quiet).unwrap();
+    assert_eq!((i.pack_name.as_str(), i.pack_tag.as_str()), ("pack", "v1"));
+    assert_eq!(std::fs::read_to_string(game.join("mods/b.jar")).unwrap(), "b1");
+    std::fs::write(game.join("mods/mine.jar"), "mine").unwrap();
+
+    state.store(2, std::sync::atomic::Ordering::SeqCst);
+    l.update_pack(&c, &mut i, &Quiet).unwrap();
+    assert_eq!(l.store.get(&i.id).unwrap().pack_tag, "v2");
+    let mods: Vec<String> = l.list_mods(&i.id).into_iter().map(|m| m.name).collect();
+    assert_eq!(mods, ["a.jar", "d.jar", "mine.jar"]);
+
+    // Unreachable: the installed pack stays and starting goes on.
+    state.store(3, std::sync::atomic::Ordering::SeqCst);
+    l.update_pack(&c, &mut i, &Quiet).unwrap();
+    assert_eq!(i.pack_tag, "v2");
+}

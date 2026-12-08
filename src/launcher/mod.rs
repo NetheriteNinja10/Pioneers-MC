@@ -3,7 +3,9 @@
 mod extras;
 mod jarmods;
 mod logfmt;
+mod migrate;
 mod run;
+mod update;
 
 use crate::core::{Cancel, Config, Dirs, Endpoints};
 use crate::dl::{self, Item};

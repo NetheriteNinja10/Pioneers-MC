@@ -1,10 +1,13 @@
 //! Pop-up windows: messages, the EULA, new instance, import, settings, presets.
 
 use super::background;
+use super::list::{List, Row};
 use super::theme::*;
 use super::{parse_dimension, spawn, Ui};
 use crate::core::Cancel;
+use crate::import::{self, Found};
 use crate::instance::Instance;
+use crate::launcher::Launcher;
 use crate::{loader, mc, preset};
 use fltk::enums::{Color, FrameType};
 use fltk::group::Group;
@@ -16,6 +19,7 @@ use fltk::{app, dialog};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
 pub const IMAGES: &str = "Images\t*.{png,jpg,jpeg,gif,bmp,webp}";
 
@@ -42,6 +46,26 @@ pub fn pick_file(filter: &str) -> Option<PathBuf> {
     }
     chooser.show();
     Some(chooser.filename()).filter(|p| !p.as_os_str().is_empty())
+}
+
+fn chosen(chooser: dialog::FileDialog) -> Option<PathBuf> {
+    Some(chooser.filename()).filter(|p| !p.as_os_str().is_empty())
+}
+
+pub fn pick_folder() -> Option<PathBuf> {
+    let mut chooser = dialog::FileDialog::new(dialog::FileDialogType::BrowseDir);
+    chooser.show();
+    chosen(chooser)
+}
+
+/// Asks where to save a file; the system dialog confirms replacing one.
+pub fn pick_save(filter: &str, name: &str) -> Option<PathBuf> {
+    let mut chooser = dialog::FileDialog::new(dialog::FileDialogType::BrowseSaveFile);
+    chooser.set_filter(filter);
+    chooser.set_option(dialog::FileDialogOptions::SaveAsConfirm | dialog::FileDialogOptions::UseFilterExt);
+    chooser.set_preset_file(name);
+    chooser.show();
+    chosen(chooser)
 }
 
 fn modal(w: i32, h: i32, title: &str) -> DoubleWindow {
@@ -119,7 +143,7 @@ struct Draft {
 
 pub fn new_instance(ui: &Rc<Ui>) {
     let config = ui.l.config();
-    let d = modal(370, 262, "New instance");
+    let d = modal(370, 370, "New instance");
     row_label("Name", 12);
     let name = at(input(), 112, 12, 246, 24);
     row_label("Minecraft", 42);
@@ -133,9 +157,23 @@ pub fn new_instance(ui: &Rc<Ui>) {
     let mut memory = at(input(), 112, 132, 100, 24);
     memory.set_value(&config.default_memory_mb.to_string());
     let client = at(check("Use the Pioneers client", true), 108, 162, 250, 24);
-    let status = at(label("", 11, muted()), 12, 192, 346, 22);
-    let mut create = at(colored("Create", accent()), 180, 224, 86, 28);
-    let mut cancel = at(button("Cancel"), 272, 224, 86, 28);
+    row_label("GitHub repo", 192);
+    let repo = at(input(), 112, 192, 246, 24);
+    row_label("Pack name", 222);
+    let pack_name = at(input(), 112, 222, 246, 24);
+    at(label("Optional. A repo sets the version and loader itself.", 11, muted()), 112, 248, 246, 16);
+    row_label("Copy files from", 270);
+    let from = at(input(), 112, 270, 178, 24);
+    let mut browse = at(button("Browse"), 294, 270, 64, 24);
+    let status = at(label("", 11, muted()), 12, 300, 346, 22);
+    let mut create = at(colored("Create", accent()), 180, 332, 86, 28);
+    let mut cancel = at(button("Cancel"), 272, 332, 86, 28);
+    let target = from.clone();
+    browse.set_callback(move |_| {
+        if let Some(p) = pick_folder() {
+            target.clone().set_value(&p.to_string_lossy());
+        }
+    });
 
     let draft: Rc<RefCell<Draft>> = Rc::default();
 
@@ -259,7 +297,11 @@ pub fn new_instance(ui: &Rc<Ui>) {
     let (version_, kind_, build_) = (version.clone(), kind.clone(), build.clone());
     let mut status_ = status.clone();
     create.set_callback(move |button| {
-        let instance = {
+        let typed = name.value().trim().to_string();
+        let memory_mb = memory.value().trim().parse().unwrap_or(0);
+        let link = repo.value().trim().to_string();
+        let folder = from.value().trim().to_string();
+        let instance = if link.is_empty() {
             let draft = draft_.borrow();
             let Some(mc_version) = draft.versions.get(version_.value().max(0) as usize).cloned() else {
                 return;
@@ -270,24 +312,55 @@ pub fn new_instance(ui: &Rc<Ui>) {
                 loader = k.to_string();
                 loader_version = list.get(build_.value().max(0) as usize).map(|v| v.version.clone()).unwrap_or_default();
             }
-            let typed = name.value().trim().to_string();
             let fallback = if loader.is_empty() { mc_version.clone() } else { format!("{} {mc_version}", loader::display(&loader)) };
             Instance {
                 name: if typed.is_empty() { fallback } else { typed },
                 mc_version,
                 loader,
                 loader_version,
-                memory_mb: memory.value().trim().parse().unwrap_or(0),
+                memory_mb,
+                client: Some(client.value()),
+                ..Instance::default()
+            }
+        } else {
+            Instance {
+                name: typed,
+                pack_name: pack_name.value().trim().to_string(),
+                memory_mb,
                 client: Some(client.value()),
                 ..Instance::default()
             }
         };
+        if !folder.is_empty() && !Path::new(&folder).is_dir() {
+            return message("The folder to copy from does not exist.");
+        }
+        if !folder.is_empty() && !link.is_empty() {
+            return message("Use either a GitHub repo or a folder to copy from, not both.");
+        }
         button.deactivate();
         status_.set_label("Creating…");
         app::redraw();
         let (l, u, mut win, mut button, mut status) = (u.l.clone(), u.clone(), win.clone(), button.clone(), status_.clone());
         spawn(
-            move || l.new_instance(&Cancel::default(), instance),
+            move || {
+                let cancel = Cancel::default();
+                if !link.is_empty() {
+                    l.new_from_repo(&cancel, &link, instance).map(|(i, _)| i)
+                } else if !folder.is_empty() {
+                    let found = Found {
+                        source: "folder",
+                        name: instance.name,
+                        mc: instance.mc_version,
+                        loader: instance.loader,
+                        loader_version: instance.loader_version,
+                        game: folder.into(),
+                        memory_mb: instance.memory_mb,
+                    };
+                    l.migrate(&cancel, &found).map(|(i, _)| i)
+                } else {
+                    l.new_instance(&cancel, instance)
+                }
+            },
             move |result| match result {
                 Ok(i) => {
                     if !win.was_deleted() {
@@ -314,16 +387,77 @@ pub fn new_instance(ui: &Rc<Ui>) {
 }
 
 pub fn import(ui: &Rc<Ui>) {
-    let Some(file) = pick_file("Modpacks\t*.{mrpack,zip}") else {
-        return;
-    };
+    let mut d = modal(460, 396, "Import");
+    at(label("A modpack file (Modrinth or CurseForge)", 12, text()), 12, 8, 436, 20);
+    row_label("GitHub repo", 32);
+    let repo = at(input(), 112, 32, 336, 24);
+    row_label("Pack name", 60);
+    let pack_name = at(input(), 112, 60, 200, 24);
+    let mut choose = at(button("Choose file…"), 332, 60, 116, 24);
+    at(label("Repo and pack name are optional; with them the pack updates itself.", 11, muted()), 12, 88, 436, 18);
+
+    at(label("From another launcher (the original is not changed)", 12, text()), 12, 116, 436, 20);
+    let list = List::new(32, "Looking…");
+    at(list.w.clone(), 12, 140, 436, 210);
+    let mut copy = at(colored("Import selected", accent()), 12, 360, 130, 26);
+    let mut close = at(button("Close"), 362, 360, 86, 26);
+
+    let found: Rc<RefCell<Vec<Found>>> = Rc::default();
+    let (rows, kept, win) = (list.clone(), found.clone(), d.clone());
+    spawn(
+        || import::find(&import::Places::host()),
+        move |all| {
+            if win.was_deleted() {
+                return;
+            }
+            rows.set_empty("No instances of other launchers found. For others, use New and \"Copy files from\".");
+            rows.set(
+                all.iter()
+                    .map(|f| Row {
+                        text: f.name.clone(),
+                        sub: format!("{} · Minecraft {} · {}", f.source, f.mc.replace("latest-", "latest "), loader::display(&f.loader)),
+                        icon: None,
+                    })
+                    .collect(),
+                None,
+            );
+            *kept.borrow_mut() = all;
+        },
+    );
+
+    let mut win = d.clone();
+    close.set_callback(move |_| win.hide());
+
+    let (u, mut win) = (ui.clone(), d.clone());
+    choose.set_callback(move |_| {
+        let Some(file) = pick_file("Modpacks\t*.{mrpack,zip}") else {
+            return;
+        };
+        let (link, pack) = (repo.value(), pack_name.value());
+        win.hide();
+        importing(&u, move |l| l.import_pack(&Cancel::default(), &file, "", &link, &pack).map(|(i, _)| i.id));
+    });
+    let (u, mut win) = (ui.clone(), d.clone());
+    copy.set_callback(move |_| {
+        let Some(chosen) = list.selected().and_then(|n| found.borrow().get(n).cloned()) else {
+            return message("Pick an instance in the list first.");
+        };
+        win.hide();
+        importing(&u, move |l| l.migrate(&Cancel::default(), &chosen).map(|(i, _)| i.id));
+    });
+    d.make_resizable(false);
+    run(d);
+}
+
+/// Runs an import in the background, with the sidebar button showing it.
+fn importing(ui: &Rc<Ui>, work: impl FnOnce(Arc<Launcher>) -> anyhow::Result<String> + Send + 'static) {
     let mut button = ui.import_button();
     button.set_label("Importing…");
     button.deactivate();
     app::redraw();
     let (l, ui) = (ui.l.clone(), ui.clone());
     spawn(
-        move || l.import_pack(&Cancel::default(), &file, "").map(|(i, _)| i.id),
+        move || work(l),
         move |result| {
             button.set_label("Import");
             button.activate();
@@ -361,7 +495,7 @@ fn keep_background(root: &Path, source: Option<&Path>) -> anyhow::Result<String>
 
 pub fn settings(ui: &Rc<Ui>) {
     let config = ui.l.config();
-    let mut d = modal(440, 372, "Settings");
+    let mut d = modal(440, 402, "Settings");
     row_label("Username", 12);
     let mut username = at(input(), 124, 12, 304, 24);
     username.set_value(&config.username);
@@ -401,8 +535,37 @@ pub fn settings(ui: &Rc<Ui>) {
     dim.set_color(field());
     dim.set_selection_color(Color::from_rgb(120, 128, 142));
 
-    let mut save = at(colored("Save", accent()), 250, 334, 86, 28);
-    let mut cancel = at(button("Cancel"), 342, 334, 86, 28);
+    row_label("Window icon", 296);
+    let current = if u_icon(ui).is_file() { "Custom picture" } else { "Default" };
+    let icon_name = at(label(current, 12, text()), 124, 296, 150, 24);
+    let mut icon_choose = at(button("Choose"), 278, 296, 72, 24);
+    let mut icon_remove = at(button("Remove"), 354, 296, 74, 24);
+
+    let mut save = at(colored("Save", accent()), 250, 364, 86, 28);
+    let mut cancel = at(button("Cancel"), 342, 364, 86, 28);
+
+    // As for the background: None is unchanged, Some(None) the default.
+    let icon: Rc<RefCell<Option<Option<Vec<u8>>>>> = Rc::default();
+    let (i, mut f, mut win) = (icon.clone(), icon_name.clone(), d.clone());
+    icon_choose.set_callback(move |_| {
+        let Some(path) = pick_file(IMAGES) else {
+            return;
+        };
+        match background::make_icon(&path) {
+            Ok(png) => {
+                f.set_label(&esc(&path.file_name().unwrap_or_default().to_string_lossy()));
+                *i.borrow_mut() = Some(Some(png));
+                win.redraw();
+            }
+            Err(e) => error(&e),
+        }
+    });
+    let (i, mut f, mut win) = (icon.clone(), icon_name.clone(), d.clone());
+    icon_remove.set_callback(move |_| {
+        f.set_label("Default");
+        *i.borrow_mut() = Some(None);
+        win.redraw();
+    });
 
     let target = java.clone();
     browse.set_callback(move |_| {
@@ -470,6 +633,17 @@ pub fn settings(ui: &Rc<Ui>) {
                 error(&e);
             }
         }
+        if let Some(choice) = icon.borrow().as_ref() {
+            let path = u_icon(&u);
+            let saved = match choice {
+                Some(png) => std::fs::write(path, png),
+                None => std::fs::remove_file(path).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) }),
+            };
+            if let Err(e) = saved {
+                error(&e.into());
+            }
+            u.apply_icon();
+        }
         u.apply_config(resize);
         win.hide();
     });
@@ -477,11 +651,19 @@ pub fn settings(ui: &Rc<Ui>) {
     run(d);
 }
 
-pub fn save_preset(ui: &Rc<Ui>) {
+fn u_icon(ui: &Rc<Ui>) -> PathBuf {
+    super::window_icon(&ui.l.dirs.root)
+}
+
+pub fn save_preset(ui: &Rc<Ui>, shaders: bool) {
     let Some(instance) = ui.selected() else {
         return;
     };
-    let items = preset::common(&ui.l.store.game_dir(&instance.id));
+    let game = ui.l.store.game_dir(&instance.id);
+    let items = if shaders { preset::shaders(&game) } else { preset::common(&game) };
+    if shaders && items.is_empty() {
+        return message("This instance has no shader packs or shader settings yet.");
+    }
     let rows = items.len() as i32;
     let mut d = modal(360, 150 + rows * 24, "Save preset");
     row_label("Name", 12);
@@ -489,7 +671,7 @@ pub fn save_preset(ui: &Rc<Ui>) {
     let boxes: Vec<_> = items
         .iter()
         .enumerate()
-        .map(|(n, item)| at(check(&item.label(), item.mode == preset::KEYS), 70, 42 + n as i32 * 24, 270, 22))
+        .map(|(n, item)| at(check(&item.label(), shaders || item.mode == preset::KEYS), 70, 42 + n as i32 * 24, 270, 22))
         .collect();
     let y = 46 + rows * 24;
     at(label("Other files or folders (comma separated):", 11, muted()), 12, y, 336, 18);

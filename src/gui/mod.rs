@@ -26,6 +26,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use theme::*;
 
+/// The custom window icon, kept in the data folder.
+fn window_icon(root: &std::path::Path) -> std::path::PathBuf {
+    root.join("window-icon.png")
+}
+
 pub const MIN_W: i32 = 460;
 pub const MIN_H: i32 = 270;
 
@@ -152,6 +157,7 @@ impl Ui {
         win.size_range(MIN_W, MIN_H, 0, 0);
         let ui = Rc::new(Ui { l, win, back, sidebar, header, console, mods, presets, settings, state: RefCell::default() });
         ui.wire();
+        ui.apply_icon();
         let c = ui.l.config();
         ui.back.set_source((!c.background.is_empty()).then(|| c.background.clone().into()), c.background_dim);
         ui.layout(w, h);
@@ -389,6 +395,12 @@ impl Ui {
         let (x, y, w, h) = placement(&self.l, point);
         self.win.clone().resize(x, y, w, h);
         self.layout(w, h);
+    }
+
+    /// Shows the chosen window and taskbar icon, if any.
+    pub fn apply_icon(&self) {
+        let icon = fltk::image::PngImage::load(window_icon(&self.l.dirs.root)).ok();
+        self.win.clone().set_icon(icon);
     }
 
     /// Applies saved launcher settings to the window.

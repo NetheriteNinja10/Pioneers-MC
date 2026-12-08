@@ -40,6 +40,17 @@ pub struct Instance {
     /// Pioneers client; absent means off (older instances).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client: Option<bool>,
+    /// GitHub repository ("owner/name") whose releases update this modpack.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub repo: String,
+    /// Which pack of those releases, such as "modpackA-lite".
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pack_name: String,
+    /// The installed release and when it was published.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pack_tag: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pack_date: String,
     pub icon_rev: i64,
     pub created: DateTime<Utc>,
     pub last_played: DateTime<Utc>,
@@ -61,6 +72,10 @@ impl Default for Instance {
             width: 0,
             height: 0,
             client: None,
+            repo: String::new(),
+            pack_name: String::new(),
+            pack_tag: String::new(),
+            pack_date: String::new(),
             icon_rev: 0,
             created: never(),
             last_played: never(),
@@ -218,8 +233,13 @@ impl Store {
         } else {
             fs::create_dir_all(self.game_dir(&copy.id))?;
         }
-        if self.icon_path(id).is_file() {
-            fs::copy(self.icon_path(id), self.icon_path(&copy.id))?;
+        for (from, to) in [
+            (self.icon_path(id), self.icon_path(&copy.id)),
+            (self.dir.join(id).join("pack-files.json"), self.dir.join(&copy.id).join("pack-files.json")),
+        ] {
+            if from.is_file() {
+                fs::copy(from, to)?;
+            }
         }
         self.save(&copy)?;
         Ok(copy)

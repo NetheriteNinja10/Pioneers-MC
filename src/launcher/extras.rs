@@ -35,28 +35,39 @@ impl Launcher {
         }
     }
 
+    /// The loader build to use for a pack that asks for `want`. Fabric builds are
+    /// interchangeable enough to fall back to the recommended one.
+    pub(super) fn resolve_loader(&self, cancel: &Cancel, loader: &str, mc: &str, want: &str) -> Result<String> {
+        if loader.is_empty() {
+            return Ok(String::new());
+        }
+        let kind = crate::loader::display(loader);
+        if !crate::loader::KINDS.contains(&loader) {
+            bail!("{kind} is not supported");
+        }
+        let list = self.loaders.list(cancel, loader, mc)?;
+        if list.is_empty() {
+            bail!("{kind} is not available for Minecraft {mc}");
+        }
+        match match_loader_version(&list, want) {
+            Some(v) => Ok(v),
+            None if loader == "fabric" || want.is_empty() => {
+                Ok(list.iter().find(|v| v.recommended).unwrap_or(&list[0]).version.clone())
+            }
+            None => bail!("{kind} {want} is not available for Minecraft {mc}"),
+        }
+    }
+
     /// Creates an instance from a pack file and installs it in the background.
-    pub fn import_pack(self: &Arc<Self>, cancel: &Cancel, file: &Path, name: &str) -> Result<(Instance, Arc<Task>)> {
+    /// With `repo`, later starts follow that repository's releases.
+    pub fn import_pack(self: &Arc<Self>, cancel: &Cancel, file: &Path, name: &str, repo: &str, pack_name: &str) -> Result<(Instance, Arc<Task>)> {
+        let repo = if repo.trim().is_empty() { String::new() } else { crate::pack::update::parse_repo(repo)? };
         let p = pack::open(file)?;
         let name = [name.trim(), p.name.trim(), "Imported pack"].into_iter().find(|n| !n.is_empty()).unwrap_or("Imported pack");
         if !p.curse.is_empty() && self.packs().curse_key.is_empty() {
             bail!(pack::NO_CURSE_KEY);
         }
-        let mut version = String::new();
-        if !p.loader.is_empty() {
-            let list = self.loaders.list(cancel, &p.loader, &p.mc)?;
-            let kind = crate::loader::display(&p.loader);
-            if list.is_empty() {
-                bail!("{kind} is not available for Minecraft {}", p.mc);
-            }
-            match match_loader_version(&list, &p.loader_version) {
-                Some(v) => version = v,
-                None if p.loader == "fabric" => {
-                    version = list.iter().find(|v| v.recommended).unwrap_or(&list[0]).version.clone();
-                }
-                None => bail!("{kind} {} is not available for Minecraft {}", p.loader_version, p.mc),
-            }
-        }
+        let version = self.resolve_loader(cancel, &p.loader, &p.mc, &p.loader_version)?;
         let instance = self.new_instance(
             cancel,
             Instance {
@@ -65,6 +76,8 @@ impl Launcher {
                 loader: p.loader.clone(),
                 loader_version: version,
                 client: Some(false),
+                repo,
+                pack_name: pack_name.trim().to_string(),
                 ..Instance::default()
             },
         )?;
@@ -73,10 +86,13 @@ impl Launcher {
         fs::copy(file, &keep)?;
         let packs = self.packs();
         let game = self.store.game_dir(&instance.id);
+        let (l, id) = (self.clone(), instance.id.clone());
         let pre = Box::new(move |cancel: &Cancel, rep: &dyn Reporter| {
             let result = pack::open(&keep).and_then(|p| p.install(&packs, cancel, &game, rep));
             let _ = fs::remove_file(&keep);
-            result
+            result?;
+            // Only the pack is in the new game folder: remember its files for updates.
+            l.set_owned_files(&id, &pack::update::files_in(&game))
         });
         let (task, _) = self.start_with(&instance.id, false, Some(pre))?;
         Ok((instance, task))

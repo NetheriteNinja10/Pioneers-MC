@@ -1,6 +1,14 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.6.0
+## New in 0.7.0
+- **Modpacks that update from GitHub**: give an instance a public repository when you create, edit or import it. On start it installs the newest release for that pack, using patch files where the release has them. Replaced files are backed up. The README describes how to name release files.
+- **Import instances** from the vanilla launcher, Prism, ATLauncher, CurseForge and the Modrinth App. For Feather and Lunar use New > Copy files from.
+- **Shader presets**, and presets can be exported and imported.
+- **Window icon** can be changed in Settings.
+- **Pioneers utility 0.2.0**: a text box beside every slider, low health and potion warnings, and configurable particle effects for movement and hits.
+- **Pioneers renderer 0.5.0**: the End has a new sky, and a collapsed star that lights it and casts shadows.
+
+## Earlier: 0.6.0
 - **Rewritten in Rust with a native window.** No browser window or local web server any more; the launcher uses about 20 MB of memory. Your instances, settings and worlds carry over unchanged.
 - **Window size**: opens at 40% of your display's width and height; set any percentage or pixel size in Settings.
 - **Background**: put any picture or animated GIF behind the window, with an adjustable darkening.
@@ -58,4 +66,4 @@ Minecraft 26.3, 1.21.11, 1.21.1, 1.12.2, 1.8.9 and b1.7.3, with Fabric, Forge an
 ## Pre-release caveats
 - The EULA is a **placeholder**; the real one is not written yet.
 - **Offline accounts only** (no Microsoft sign-in yet), so online servers will reject you. You must own Minecraft.
-- The utility mod has not been tested on real servers. The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. The Rust version has only been used on Windows; the Linux and macOS builds pass their automated tests, but their window has never been opened. Its downloading has had little real-world testing. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.
+- The utility mod has not been tested on real servers. The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. The GitHub modpack updater has only been tried against a test server, and Prism and Modrinth import only with sample data. The Rust version has only been used on Windows; the Linux and macOS builds pass their automated tests, but their window has never been opened. Its downloading has had little real-world testing. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.

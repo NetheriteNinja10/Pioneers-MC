@@ -465,8 +465,11 @@ pub struct PresetsTab {
     group: Group,
     list: List,
     save: Button,
+    save_shaders: Button,
     load: Button,
     delete: Button,
+    export: Button,
+    import: Button,
     names: Rc<RefCell<Vec<String>>>,
 }
 
@@ -475,9 +478,12 @@ impl PresetsTab {
         let group = Group::default();
         let t = PresetsTab {
             list: List::new(32, "No presets. Save keybinds or settings to reuse them."),
-            save: button("Save from this instance"),
+            save: button("Save settings preset"),
+            save_shaders: button("Save shader preset"),
             load: colored("Load", accent()),
             delete: colored("Delete", danger()),
+            export: button("Export"),
+            import: button("Import"),
             names: Rc::default(),
             group,
         };
@@ -487,11 +493,14 @@ impl PresetsTab {
 
     pub fn layout(&self, (x, y, w, h): Rect) {
         place(&self.group, x, y, w, h);
-        place(&self.list.w, x, y, w, h - 28);
-        let by = y + h - 24;
+        place(&self.list.w, x, y, w, h - 56);
+        let by = y + h - 52;
         place(&self.save, x, by, 150, 24);
         place(&self.load, x + 154, by, 60, 24);
         place(&self.delete, x + 218, by, 60, 24);
+        place(&self.save_shaders, x, by + 28, 150, 24);
+        place(&self.export, x + 154, by + 28, 60, 24);
+        place(&self.import, x + 218, by + 28, 60, 24);
     }
 
     pub fn set_visible(&self, on: bool) {
@@ -502,7 +511,11 @@ impl PresetsTab {
         let presets = preset::list(&ui.l.presets_dir());
         let rows = presets
             .iter()
-            .map(|p| Row { text: p.name.clone(), sub: p.items.iter().map(|i| i.label()).collect::<Vec<_>>().join(", "), icon: None })
+            .map(|p| {
+                let items = p.items.iter().map(|i| i.label()).collect::<Vec<_>>().join(", ");
+                let sub = if p.is_shader() { format!("Shaders: {items}") } else { items };
+                Row { text: p.name.clone(), sub, icon: None }
+            })
             .collect();
         *self.names.borrow_mut() = presets.into_iter().map(|p| p.name).collect();
         self.list.set(rows, self.list.selected());
@@ -514,13 +527,51 @@ impl PresetsTab {
 
     pub fn wire(&self, ui: &Rc<Ui>) {
         let u = ui.clone();
-        self.save.clone().set_callback(move |_| dialogs::save_preset(&u));
+        self.save.clone().set_callback(move |_| dialogs::save_preset(&u, false));
+        let u = ui.clone();
+        self.save_shaders.clone().set_callback(move |_| dialogs::save_preset(&u, true));
+        let (tab, u) = (self.clone(), ui.clone());
+        self.export.clone().set_callback(move |_| {
+            let Some(name) = tab.picked() else {
+                return dialogs::message("Pick a preset in the list first.");
+            };
+            let Some(file) = dialogs::pick_save("Pioneers preset\t*.pmcpreset", &format!("{name}.pmcpreset")) else {
+                return;
+            };
+            let root = u.l.presets_dir();
+            spawn(
+                move || preset::export(&root, &name, &file).map(|()| file),
+                |result| match result {
+                    Ok(file) => dialogs::message(&format!("Saved to {}", file.display())),
+                    Err(e) => dialogs::error(&e),
+                },
+            );
+        });
+        let (tab, u) = (self.clone(), ui.clone());
+        self.import.clone().set_callback(move |_| {
+            let Some(file) = dialogs::pick_file("Pioneers preset\t*.pmcpreset") else {
+                return;
+            };
+            let (tab, u) = (tab.clone(), u.clone());
+            let root = u.l.presets_dir();
+            spawn(
+                move || preset::import(&root, &file),
+                move |result| match result {
+                    Ok(_) => tab.reload(&u),
+                    Err(e) => dialogs::error(&e),
+                },
+            );
+        });
         let (tab, u) = (self.clone(), ui.clone());
         self.load.clone().set_callback(move |_| {
             let (Some(name), Some(id)) = (tab.picked(), u.selected_id()) else {
                 return;
             };
-            if !dialogs::confirm(&format!("Load \"{name}\" into this instance?\nFiles it replaces are backed up first."), "Load") {
+            let mut question = format!("Load \"{name}\" into this instance?\nFiles it replaces are backed up first.");
+            if preset::has_programs(&u.l.presets_dir(), &name) {
+                question.push_str("\nIt contains mod files, which run as programs: only load it if you trust where it came from.");
+            }
+            if !dialogs::confirm(&question, "Load") {
                 return;
             }
             let l = u.l.clone();
@@ -549,7 +600,9 @@ impl PresetsTab {
 #[derive(Clone)]
 pub struct InstanceTab {
     group: Group,
-    labels: [Frame; 6],
+    labels: [Frame; 7],
+    repo: Input,
+    pack: Input,
     name: Input,
     memory: Input,
     username: Input,
@@ -588,7 +641,9 @@ impl InstanceTab {
     pub fn new() -> InstanceTab {
         let group = Group::default();
         let t = InstanceTab {
-            labels: ["Name", "Memory", "Username", "Window", "Java", "JVM args"].map(|l| label(l, 12, muted())),
+            labels: ["Name", "Memory", "Username", "Window", "Java", "JVM args", "GitHub"].map(|l| label(l, 12, muted())),
+            repo: input(),
+            pack: input(),
             name: input(),
             memory: input(),
             username: input(),
@@ -607,6 +662,8 @@ impl InstanceTab {
             filled: Rc::default(),
             group,
         };
+        t.repo.clone().set_tooltip("Repository whose releases update this modpack (optional)");
+        t.pack.clone().set_tooltip("Pack name in those releases, such as modpackA-lite");
         t.group.end();
         t
     }
@@ -615,30 +672,36 @@ impl InstanceTab {
         place(&self.group, x, y, w, h);
         let half = (w - 8) / 2;
         let right = x + half + 8;
-        let [name, memory, username, window, java, jvm] = &self.labels;
-        place(name, x, y, 62, 24);
-        place(&self.name, x + 62, y, half - 62, 24);
-        place(memory, right, y, 70, 24);
-        place(&self.memory, right + 70, y, half - 70, 24);
-        place(username, x, y + 28, 62, 24);
-        place(&self.username, x + 62, y + 28, half - 62, 24);
-        place(window, right, y + 28, 70, 24);
+        let [name, memory, username, window, java, jvm, github] = &self.labels;
+        // Seven rows have to fit the smallest window.
+        let row = |n: i32| y + n * 25;
+        place(name, x, row(0), 62, 22);
+        place(&self.name, x + 62, row(0), half - 62, 22);
+        place(memory, right, row(0), 70, 22);
+        place(&self.memory, right + 70, row(0), half - 70, 22);
+        place(username, x, row(1), 62, 22);
+        place(&self.username, x + 62, row(1), half - 62, 22);
+        place(window, right, row(1), 70, 22);
         let side = (half - 70 - 6) / 2;
-        place(&self.width, right + 70, y + 28, side, 24);
-        place(&self.height, right + 76 + side, y + 28, side, 24);
-        place(java, x, y + 56, 62, 24);
-        place(&self.java, x + 62, y + 56, w - 62 - 66, 24);
-        place(&self.browse, x + w - 62, y + 56, 62, 24);
-        place(jvm, x, y + 84, 62, 24);
-        place(&self.jvm, x + 62, y + 84, w - 62, 24);
-        place(&self.client, x + 58, y + 112, w - 58 - 170, 24);
-        place(&self.set_icon, x + w - 166, y + 112, 76, 24);
-        place(&self.clear_icon, x + w - 86, y + 112, 86, 24);
-        let by = y + 142;
-        place(&self.save, x, by, 66, 24);
-        place(&self.recheck, x + 70, by, 96, 24);
-        place(&self.duplicate, x + 170, by, 76, 24);
-        place(&self.delete, x + w - 62, by, 62, 24);
+        place(&self.width, right + 70, row(1), side, 22);
+        place(&self.height, right + 76 + side, row(1), side, 22);
+        place(java, x, row(2), 62, 22);
+        place(&self.java, x + 62, row(2), w - 62 - 66, 22);
+        place(&self.browse, x + w - 62, row(2), 62, 22);
+        place(jvm, x, row(3), 62, 22);
+        place(&self.jvm, x + 62, row(3), w - 62, 22);
+        place(github, x, row(4), 62, 22);
+        let pack = (w - 62) * 35 / 100;
+        place(&self.repo, x + 62, row(4), w - 62 - pack - 4, 22);
+        place(&self.pack, x + w - pack, row(4), pack, 22);
+        place(&self.client, x + 58, row(5), w - 58 - 170, 22);
+        place(&self.set_icon, x + w - 166, row(5), 76, 22);
+        place(&self.clear_icon, x + w - 86, row(5), 86, 22);
+        let by = row(6);
+        place(&self.save, x, by, 66, 22);
+        place(&self.recheck, x + 70, by, 96, 22);
+        place(&self.duplicate, x + 170, by, 76, 22);
+        place(&self.delete, x + w - 62, by, 62, 22);
     }
 
     pub fn set_visible(&self, on: bool) {
@@ -665,6 +728,8 @@ impl InstanceTab {
         self.java.clone().set_value(&i.java_path);
         self.jvm.clone().set_value(&i.jvm_args);
         self.client.clone().set_value(i.use_client());
+        self.repo.clone().set_value(&i.repo);
+        self.pack.clone().set_value(&i.pack_name);
     }
 
     fn store(&self, ui: &Rc<Ui>) -> anyhow::Result<()> {
@@ -687,6 +752,15 @@ impl InstanceTab {
         i.java_path = self.java.value().trim().to_string();
         i.jvm_args = self.jvm.value().trim().to_string();
         i.client = Some(self.client.value());
+        let link = self.repo.value();
+        let repo = if link.trim().is_empty() { String::new() } else { crate::pack::update::parse_repo(&link)? };
+        let pack = self.pack.value().trim().to_string();
+        // Another source: what is installed says nothing about its releases.
+        if repo != i.repo || !pack.eq_ignore_ascii_case(&i.pack_name) {
+            i.pack_tag.clear();
+            i.pack_date.clear();
+        }
+        (i.repo, i.pack_name) = (repo, pack);
         i.validate()?;
         if !i.java_path.is_empty() && !std::path::Path::new(&i.java_path).is_file() {
             anyhow::bail!("Java path does not point to a file");

@@ -57,6 +57,7 @@ impl Launcher {
         if let Some(pre) = pre {
             pre(&task.cancel, task)?;
         }
+        self.update_pack(&task.cancel, &mut instance, task)?;
         let plan = self.prepare(&task.cancel, &mut instance, task)?;
         if !play {
             task.stage("Ready");
