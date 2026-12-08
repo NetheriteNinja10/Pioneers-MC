@@ -49,7 +49,7 @@ off; it can be changed later in the instance settings). On **Fabric** for Minecr
 installs Fabric API, Sodium, Lithium, FerriteCore, Entity Culling and C2ME (plus ModernFix and Noisium on 1.21.1, the only version they exist for), each pinned to an exact Modrinth file and
 SHA-1 checked. **NeoForge 1.21.1** gets Sodium, Lithium, FerriteCore, Entity Culling, ModernFix, Noisium and C2ME, and
 **Forge 1.20.1** gets FerriteCore, Entity Culling, ModernFix and Noisium (Sodium and Lithium have no Forge 1.20.1 build).
-Both also get the Pioneers renderer.
+Both also get the Pioneers renderer. Every one of these builds also gets AppleSkin (food and saturation on the HUD).
 Other versions and loaders accept the option but install nothing yet. Turning it off removes only the mods the client
 installed.
 

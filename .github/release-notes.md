@@ -1,6 +1,12 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.7.0
+## New in 0.8.0
+- **AppleSkin** is now part of the Pioneers client on every version it covers.
+- **Pioneers utility 0.3.0**: separately movable warnings, HUD elements resized with a middle click, pictures and GIFs on the HUD, PNG and thinner crosshairs, presets, a sound muffler, menu backgrounds (PNG, GIF or panorama), particle previews, and a switch for your own totem pop. The reach display is now off by default.
+- **Cosmetics sync** (off by default): see other players' effects and shields, with limits you control. It needs a server someone has set up, and sharing your own needs a signed-in account, which this launcher cannot provide yet.
+- **Pioneers renderer 0.6.0** (1.21.1 and Forge 1.20.1): a moving End sky with planets and an optional dramatic black hole, a new End portal effect, and a fuller night sky.
+
+## Earlier: 0.7.0
 - **Modpacks that update from GitHub**: give an instance a public repository when you create, edit or import it. On start it installs the newest release for that pack, using patch files where the release has them. Replaced files are backed up. The README describes how to name release files.
 - **Import instances** from the vanilla launcher, Prism, ATLauncher, CurseForge and the Modrinth App. For Feather and Lunar use New > Copy files from.
 - **Shader presets**, and presets can be exported and imported.
@@ -66,4 +72,4 @@ Minecraft 26.3, 1.21.11, 1.21.1, 1.12.2, 1.8.9 and b1.7.3, with Fabric, Forge an
 ## Pre-release caveats
 - The EULA is a **placeholder**; the real one is not written yet.
 - **Offline accounts only** (no Microsoft sign-in yet), so online servers will reject you. You must own Minecraft.
-- The utility mod has not been tested on real servers. The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. The GitHub modpack updater has only been tried against a test server, and Prism and Modrinth import only with sample data. The Rust version has only been used on Windows; the Linux and macOS builds pass their automated tests, but their window has never been opened. Its downloading has had little real-world testing. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.
+- The utility mod has not been tested on real servers; muffled sounds have not been checked by ear, cosmetics sync has not run between two real players, and AppleSkin has not been tried with the rest of the client. The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. The GitHub modpack updater has only been tried against a test server, and Prism and Modrinth import only with sample data. The Rust version has only been used on Windows; the Linux and macOS builds pass their automated tests, but their window has never been opened. Its downloading has had little real-world testing. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.

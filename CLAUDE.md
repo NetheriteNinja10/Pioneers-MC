@@ -33,3 +33,7 @@ Fabric (Loom 1.19.4, Mojang mappings) client mod `pioneers_renderer`, MIT, writt
 - Config: config/pioneers_renderer/. Editor key: `.` (period).
 - Features and status table: renderer/README.md. Done and verified by screenshot on 1.21.1: M1-M6 (coloured light, entities/hand/dynamic, sky light, voxel-ray shadows, post pass, water, presets). NOT done: M7 (ports to 1.21.11 / 26.3).
 - Edit gotcha: the copied color/*.java files have mixed CRLF/LF; normalise line endings before multi-line string replaces (single-line ones silently pass, multi-line ones silently do nothing without an assert).
+
+## Utility mod and sync server (same mods repo)
+- `utility/core/` is shared Java (menus, HUD, sync); adapters in `utility/` (1.21.1), `utility-1.21.11/`, `utility-26.3/`. A change to the `Game` or `Canvas` interface needs all three.
+- Tests: `./gradlew runClient -Pautotest=autotest/<script>.txt` (the newer ports use `../utility/autotest/<script>.txt`). `sync-server/` (Cloudflare Worker): `node --test`; its limits must match `Sync.java`.
