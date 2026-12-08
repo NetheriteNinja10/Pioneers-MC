@@ -1,6 +1,6 @@
 //! Named sets of files (keybinds, options, configs) to move between instances.
 
-use crate::core::{copy_tree, read_json, safe_rel, write_json};
+use crate::core::{copy_tree, read_json, safe_rel, write_json, account_data, remove_account_data};
 use anyhow::{anyhow, bail, Context, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -159,6 +159,7 @@ pub fn save(root: &Path, game: &Path, name: &str, items: &[Item]) -> Result<Pres
             }
             kept.push(i.clone());
         }
+        remove_account_data(&tmp);
         if kept.is_empty() {
             bail!("none of the chosen files exist in this instance yet (start the game once first)");
         }
@@ -217,7 +218,7 @@ pub fn export(root: &Path, name: &str, to: &Path) -> Result<()> {
         bail!("no preset {name:?}");
     }
     let mut zip = zip::ZipWriter::new(fs::File::create(to)?);
-    for rel in files_of(&dir) {
+    for rel in files_of(&dir).into_iter().filter(|r| !account_data(r)) {
         zip.start_file(rel.as_str(), zip::write::SimpleFileOptions::default())?;
         std::io::copy(&mut fs::File::open(dir.join(&rel))?, &mut zip)?;
     }
@@ -258,7 +259,7 @@ pub fn import(root: &Path, file: &Path) -> Result<Preset> {
             let rel = safe_rel(e.name())?;
             // Only what the item list names; nothing else could be applied anyway.
             let listed = p.items.iter().any(|item| stored(&tmp, item).is_ok_and(|s| tmp.join(&rel).starts_with(s)));
-            if !listed {
+            if !listed || account_data(e.name()) {
                 continue;
             }
             let out = tmp.join(rel);
@@ -305,6 +306,7 @@ pub fn apply(root: &Path, name: &str, game: &Path, backup: &Path) -> Result<Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testutil::temp;
 
     #[test]
     fn keybinds_merge_and_files_copy_with_backup() {
@@ -327,6 +329,22 @@ mod tests {
         delete(&root, "My Server").unwrap();
         assert!(list(&root).is_empty());
         assert!(save(&root, &a, "x", &[Item::new("../../etc", COPY)]).is_err());
+    }
+
+    #[test]
+    fn sign_ins_stay_out_of_presets() {
+        let root = temp("preset-accounts");
+        let game = root.join("game");
+        fs::create_dir_all(game.join("config")).unwrap();
+        fs::create_dir_all(game.join("_IAS_ACCOUNTS_DO_NOT_SEND_TO_ANYONE/.hidden")).unwrap();
+        fs::write(game.join("config/ias.json"), "{}").unwrap();
+        fs::write(game.join("config/other.toml"), "a=1").unwrap();
+        fs::write(game.join("_IAS_ACCOUNTS_DO_NOT_SEND_TO_ANYONE/.hidden/accounts"), "secret").unwrap();
+        let items = [Item::new("config", COPY), Item::new("_IAS_ACCOUNTS_DO_NOT_SEND_TO_ANYONE", COPY)];
+        save(&root.join("presets"), &game, "p", &items).unwrap();
+        let kept = files_of(&root.join("presets/p"));
+        assert!(kept.iter().any(|f| f.ends_with("other.toml")), "{kept:?}");
+        assert!(!kept.iter().any(|f| account_data(f)), "{kept:?}");
     }
 
     #[test]

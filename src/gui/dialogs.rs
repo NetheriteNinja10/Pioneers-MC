@@ -541,6 +541,9 @@ pub fn settings(ui: &Rc<Ui>) {
     let mut icon_choose = at(button("Choose"), 278, 296, 72, 24);
     let mut icon_remove = at(button("Remove"), 354, 296, 74, 24);
 
+    let official = at(check("Play through the Minecraft Launcher (signs you in)", config.official_launcher), 120, 328, 310, 24);
+    official.clone().set_tooltip("Play installs the instance there; choose it and press Play in the Minecraft Launcher");
+
     let mut save = at(colored("Save", accent()), 250, 364, 86, 28);
     let mut cancel = at(button("Cancel"), 342, 364, 86, 28);
 
@@ -612,6 +615,7 @@ pub fn settings(ui: &Rc<Ui>) {
         c.java_path = java.value().trim().to_string();
         c.curseforge_key = key.value().trim().to_string();
         c.show_all_versions = all.value();
+        c.official_launcher = official.value();
         c.window_width = width.value().trim().to_string();
         c.window_height = height.value().trim().to_string();
         if parse_dimension(&c.window_width, 1000).is_none() || parse_dimension(&c.window_height, 1000).is_none() {

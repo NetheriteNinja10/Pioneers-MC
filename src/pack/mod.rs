@@ -6,7 +6,7 @@ pub mod update;
 #[cfg(test)]
 mod tests;
 
-use crate::core::{safe_rel, Cancel};
+use crate::core::{safe_rel, Cancel, account_data};
 use crate::dl::{self, Item};
 use crate::task::Reporter;
 use anyhow::{anyhow, bail, Context, Result};
@@ -175,6 +175,9 @@ impl Pack {
                     continue;
                 }
                 let Some(rest) = e.name().strip_prefix(prefix.as_str()) else { continue };
+                if account_data(rest) {
+                    continue;
+                }
                 let out = game.join(safe_rel(rest)?);
                 fs::create_dir_all(out.parent().unwrap())?;
                 let n = std::io::copy(&mut (&mut e).take(MAX_ENTRY + 1), &mut fs::File::create(&out)?)?;

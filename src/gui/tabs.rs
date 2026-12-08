@@ -845,7 +845,7 @@ impl InstanceTab {
             }
             let (l, u) = (u.l.clone(), u.clone());
             spawn(
-                move || l.store.delete(&i.id),
+                move || l.delete(&i.id),
                 move |result| {
                     if let Err(e) = result {
                         dialogs::error(&e);

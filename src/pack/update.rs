@@ -8,7 +8,7 @@
 //! (`mods/x.jar`, `config/y/z.toml`), an optional `removed.txt` (one path per
 //! line) and an optional `patch.json` for a new Minecraft or loader version.
 
-use crate::core::{safe_rel, Cancel};
+use crate::core::{safe_rel, Cancel, account_data};
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::fs;
@@ -173,7 +173,7 @@ pub fn extract(zip: &Path, dest: &Path, skip: &[&str], cancel: &Cancel) -> Resul
     for i in 0..zip.len() {
         cancel.check()?;
         let mut e = zip.by_index(i)?;
-        if e.is_dir() || skip.contains(&e.name()) {
+        if e.is_dir() || skip.contains(&e.name()) || account_data(e.name()) {
             continue;
         }
         let out = dest.join(safe_rel(e.name())?);

@@ -49,7 +49,17 @@ off; it can be changed later in the instance settings). On **Fabric** for Minecr
 installs Fabric API, Sodium, Lithium, FerriteCore, Entity Culling and C2ME (plus ModernFix and Noisium on 1.21.1, the only version they exist for), each pinned to an exact Modrinth file and
 SHA-1 checked. **NeoForge 1.21.1** gets Sodium, Lithium, FerriteCore, Entity Culling, ModernFix, Noisium and C2ME, and
 **Forge 1.20.1** gets FerriteCore, Entity Culling, ModernFix and Noisium (Sodium and Lithium have no Forge 1.20.1 build).
-Both also get the Pioneers renderer. Every one of these builds also gets AppleSkin (food and saturation on the HUD).
+Both also get the Pioneers renderer. Every one of these builds also gets AppleSkin (food and saturation on the HUD) and
+[In-Game Account Switcher](https://github.com/The-Fireplace-Minecraft-Mods/In-Game-Account-Switcher) (sign in with
+your Microsoft account from the game menu). It keeps sign-ins in the instance's game folder; Pioneers never copies
+them into presets or imports.
+
+## Signing in with the Minecraft Launcher
+
+Settings > **Play through the Minecraft Launcher** makes **Play** install the instance, add a profile for it to the
+official launcher and open that launcher, where you choose the profile and press Play. It signs you in; Pioneers
+never opens its account files. The game then runs outside Pioneers, so its log is not shown here. Instances with
+jarmods, and mod loaders for beta versions, are still started by Pioneers (offline).
 Other versions and loaders accept the option but install nothing yet. Turning it off removes only the mods the client
 installed.
 

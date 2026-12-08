@@ -6,6 +6,7 @@ Isolate data with `PIONEERS_HOME=<dir>` or `--home`. Rust is in %USERPROFILE%\.c
 
 ## Pending
 - Release: merge, then `git tag vX.Y.Z && git push origin vX.Y.Z` (workflow publishes). Remote: NetheriteNinja10/Pioneers-MC.
+  .github/release-notes.md describes only the version being released (no "Earlier" sections).
 - Real EULA text for eula/EULA.txt (placeholder now).
 - Microsoft sign-in not implemented (offline mode only); needs Azure client ID from owner.
 

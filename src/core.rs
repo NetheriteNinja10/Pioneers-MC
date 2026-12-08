@@ -106,6 +106,8 @@ pub struct Config {
     pub default_memory_mb: u32,
     pub java_path: String,
     pub show_all_versions: bool,
+    /// Play opens Mojang's launcher, which signs in with a Microsoft account.
+    pub official_launcher: bool,
     #[serde(rename = "curseforgeKey", skip_serializing_if = "String::is_empty")]
     pub curseforge_key: String,
     /// Launcher window size: "40%" of the display, or pixels. Empty = 40%.
@@ -124,6 +126,7 @@ impl Default for Config {
             default_memory_mb: 2048,
             java_path: String::new(),
             show_all_versions: false,
+            official_launcher: false,
             curseforge_key: String::new(),
             window_width: String::new(),
             window_height: String::new(),
@@ -231,6 +234,26 @@ pub fn safe_rel(p: &str) -> Result<PathBuf> {
     let out: PathBuf = parts.iter().collect();
     debug_assert!(out.components().all(|c| matches!(c, Component::Normal(_))));
     Ok(out)
+}
+
+/// Whether a path holds an account switcher's sign-ins (In-Game Account
+/// Switcher keeps them in the game folder). They are never shared or imported.
+pub fn account_data(rel: &str) -> bool {
+    rel.split(['/', '\\']).any(|part| {
+        let part = part.to_ascii_lowercase();
+        part.starts_with("_ias_accounts") || part == "ias.json"
+    })
+}
+
+pub fn remove_account_data(dir: &Path) {
+    for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let folder = e.file_type().is_ok_and(|t| t.is_dir());
+        if account_data(&e.file_name().to_string_lossy()) {
+            let _ = if folder { fs::remove_dir_all(e.path()) } else { fs::remove_file(e.path()) };
+        } else if folder {
+            remove_account_data(&e.path());
+        }
+    }
 }
 
 /// Copies regular files and directories; symlinks are skipped.

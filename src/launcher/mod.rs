@@ -4,6 +4,7 @@ mod extras;
 mod jarmods;
 mod logfmt;
 mod migrate;
+mod official;
 mod run;
 mod update;
 

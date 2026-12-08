@@ -205,7 +205,7 @@ fn run(home: PathBuf, cmd: &str, raw: &[String]) -> Result<()> {
         }
         "delete" => {
             let i = l.store.find(a.word(0, "instance")?)?;
-            l.store.delete(&i.id)?;
+            l.delete(&i.id)?;
             println!("Deleted {}", i.id);
         }
         "import" => {

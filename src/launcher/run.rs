@@ -1,7 +1,7 @@
 //! Preparing in the background and running the game.
 
 use super::logfmt::LogFormatter;
-use super::Launcher;
+use super::{official, Launcher};
 use crate::core::{command, Cancel};
 use crate::task::{Reporter, Task};
 use anyhow::{anyhow, Result};
@@ -20,6 +20,13 @@ fn quoted(args: &[String]) -> String {
 }
 
 impl Launcher {
+    /// Deletes an instance, and its profile in the Minecraft Launcher if it has one.
+    pub fn delete(&self, id: &str) -> Result<()> {
+        self.store.delete(id)?;
+        official::forget(id);
+        Ok(())
+    }
+
     /// Prepares an instance and, when `play`, starts the game. If the instance
     /// is busy the existing task is returned with `false`.
     pub fn start(self: &Arc<Self>, reference: &str, play: bool) -> Result<(Arc<Task>, bool)> {
@@ -65,6 +72,19 @@ impl Launcher {
             return Ok(());
         }
         task.cancel.check()?;
+        if self.config().official_launcher {
+            match official::unsupported(&plan.dir, &instance) {
+                Some(why) => task.log(format!("Playing offline: the Minecraft Launcher cannot run this instance, {why}.")),
+                None => {
+                    official::hand_over(self, &instance, task)?;
+                    instance.last_played = chrono::Utc::now();
+                    let _ = self.store.save(&instance);
+                    task.stage("Continue in the Minecraft Launcher");
+                    task.frac(1.0);
+                    return Ok(());
+                }
+            }
+        }
         task.stage("Running Minecraft");
         task.log(format!("$ {} {}", plan.java.display(), quoted(&plan.args)));
         instance.last_played = chrono::Utc::now();

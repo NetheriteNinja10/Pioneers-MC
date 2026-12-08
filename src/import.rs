@@ -1,7 +1,7 @@
 //! Finding the instances of other launchers and copying their game files.
 //! Account and sign-in files are never read or copied.
 
-use crate::core::Cancel;
+use crate::core::{Cancel, account_data};
 use crate::sqlite;
 use anyhow::{Context, Result};
 use serde_json::Value;
@@ -297,7 +297,7 @@ fn skipped(name: &str) -> bool {
 fn files(from: &Path, to: PathBuf, top: bool, out: &mut Vec<(PathBuf, PathBuf, u64)>) {
     for e in fs::read_dir(from).into_iter().flatten().flatten() {
         let name = e.file_name();
-        if top && skipped(&name.to_string_lossy()) {
+        if account_data(&name.to_string_lossy()) || (top && skipped(&name.to_string_lossy())) {
             continue;
         }
         // Links are not followed.
