@@ -1,10 +1,7 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.11.0
-- **Meshelium on 26.3** (Fabric): the client now includes it, with the Sodium it needs. On a new instance the launcher also sets "Prefer Vulkan", because Meshelium only works on Vulkan and needs a GPU with mesh shader support. A choice you made yourself, and instances linked from other launchers, are left alone. 26.4 is not supported yet.
-- **Voxy on 1.21.11** (Fabric): distant terrain beyond the render distance. The client now uses Sodium 0.8.12 there, which Voxy requires. An instance's own Voxy, Roxy or Distant Horizons is kept and nothing is added next to it.
-- **Pioneers renderer 0.8.0**: render scale with AMD FSR 1.0 upscaling, and optional frame reprojection that turns the last frame while you look around (rotation only, off by default). On Fabric 1.21.1 and 1.21.11, NeoForge 1.21.1 and Forge 1.20.1.
-- **Pioneers utility 0.5.0**: item groups, to give several items one border, tooltip and size; seven new tooltip backgrounds, six borders and eight effects. Player sync works again after switching accounts with Essential (the sync server needs redeploying for the extra check) and retries failed lookups sooner.
+## New in 0.11.1
+- **Player sync publishing works** (utility 0.5.1). The game now proves your account with the chat key Mojang has certified for it, so publishing works after switching accounts too, for example with Essential. Redeploy the sync server (`npx wrangler deploy`). Accounts without a chat key (offline, or chat restricted) cannot publish but still see others.
 
 ## Download
 Pick the file for your system:
