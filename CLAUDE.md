@@ -25,6 +25,19 @@ Isolate data with `PIONEERS_HOME=<dir>` or `--home`. Rust is in %USERPROFILE%\.c
 - 1.21.x mod hooks are only remapped in the built jar: check it with a temporary loom `ClientProductionRunTask`.
 - Check the window by capturing it with PrintWindow and posting mouse messages; test offline against copied game
   files with `HTTPS_PROXY=http://127.0.0.1:9`.
+- The game drops every setting of an options.txt that has no `version:` line, so `client::prefer_vulkan` (Meshelium
+  needs "Prefer Vulkan", `preferredGraphicsBackend:"vulkan"`) only writes one when it can name the data version
+  (`world_version` in the vanilla jar's version.json). Linked instances' options are never touched.
+- Meshelium (LGPL, github.com/ajz811/Meshelium) is official for 26.2/26.3 only and needs Sodium exactly 0.9.2 plus
+  Vulkan + VK_EXT_mesh_shader; pinned on 26.3 only. 26.4 is not ported (assessed, not done): 26.4 replaced Vulkan dynamic
+  rendering with VkRenderPass2 subpasses (`RenderPassCache`, `RenderPassLayout`: its 5 raw pipelines and 34
+  `createRenderPass` calls need layouts) and rebuilt terrain/OIT (`ChunkSectionLayer.pipeline(...)`, new
+  `ChunkSectionsToRender` signatures, `OitRenderPassProvider` gone), so its terrain mixins and Sodium chunk renderer must
+  be redone; its `versions/mc<ver>/` overlay system is the way to carry both.
+- Voxy (0.2.16-beta, 1.21.11) is All-Rights-Reserved (pinned from Modrinth, never rebuilt) and accepts only Sodium
+  =0.8.4/.6/.7/.11/.12, so 1.21.11 pins Sodium 0.8.12. Roxy (MIT) runs that same jar on NeoForge 1.21.1 (needs Forgified
+  Fabric API and Sodium 0.8.12 NeoForge); Pioneers does not ship it (Voxy only where it has an official build) but leaves
+  an instance's own Voxy or Roxy alone (`client::same_mod`).
 
 ## Renderer mod (separate repo NetheriteNinja10/Pioneers-MC-Mods, folder renderer/; local clone Desktop/PioneersMC-Mods)
 - Release flow: build the jar there, publish release `renderer-<ver>` in that repo, then pin its URL + SHA-1 in src/client_pins.rs.
@@ -35,8 +48,10 @@ Fabric (Loom 1.19.4, Mojang mappings) client mod `pioneers_renderer`, MIT, writt
 - Sodium hooks: SodiumShaderLoaderMixin replaces `sodium:blocks/block_layer_opaque.{vsh,fsh}` with our terrain.{vsh,fsh}; SodiumChunkRendererMixin sets our uniforms/samplers (texture units 24+) after Sodium binds its program each pass.
 - Config: config/pioneers_renderer/. Editor key: `.` (period).
 - Features and status table: renderer/README.md. Done and verified by screenshot on 1.21.1: M1-M6 (coloured light, entities/hand/dynamic, sky light, voxel-ray shadows, post pass, water, presets). M7: `renderer-1.21.11/` is a full copy (not shared sources; port fixes both ways). 26.x not done: shaders go through SPIR-V and Sodium 0.9 uses the game's GPU layer (26.4 defaults to Vulkan), so it needs a rewrite.
+- Render scale + FSR 1.0 (`post/Upscaler`, shaders `fsr_easu/fsr_rcas`, `NOTICE-FSR.txt`) and frame reprojection (`post/TemporalFrames`, rotation only) exist in all four builds; hooks: `MinecraftMixin` (main target redirect), `RenderTargetMixin` (own viewport: 1.21.1's `renderLevel` clears `entityTarget`, which leaves a window-sized viewport), `GameRendererMixin`, `LevelRendererMixin`. `renderer-forge1201` has its own `dev/AutoTest` copy: add new steps there by hand.
 - Edit gotcha: the copied color/*.java files have mixed CRLF/LF; normalise line endings before multi-line string replaces (single-line ones silently pass, multi-line ones silently do nothing without an assert).
 
 ## Utility mod and sync server (same mods repo)
 - `utility/core/` is shared Java (menus, HUD, sync); adapters in `utility/` (1.21.1), `utility-1.21.11/`, `utility-26.3/`, `utility-26.4/`. A change to the `Game` or `Canvas` interface needs all four. Core key codes are GLFW's; the 26.x adapters translate from SDL's.
 - Tests: `./gradlew runClient -Pautotest=autotest/<script>.txt` (the newer ports use `../utility/autotest/<script>.txt`). `sync-server/` (Cloudflare Worker): `node --test`; its limits must match `Sync.java`.
+- Account switchers (Essential's `setSession`) replace `Minecraft.user` while the game runs: read name/id/token fresh each time, never cache them. Viewing others' cosmetics must never depend on publishing (GET needs no account); failed lookups retry after 30 s, backing off to 10 min.

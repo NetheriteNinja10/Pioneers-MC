@@ -71,10 +71,25 @@ colours, a main menu you can rearrange (with buttons straight to your servers), 
 menu background, and more. Its menu is on the pause screen and
 the title screen. Its optimizers are off by default.
 
-On 1.21.1 (Fabric, NeoForge), 1.21.11 (Fabric) and Forge 1.20.1 it also installs the Pioneers renderer (coloured light, shadows, sky, fog, water), built in the
+On 1.21.1 (Fabric, NeoForge), 1.21.11 (Fabric) and Forge 1.20.1 it also installs the Pioneers renderer (coloured light, shadows, sky, fog, water, and an
+optional render scale with AMD FSR 1.0 and frame reprojection), built in the
 [Pioneers-MC-Mods](https://github.com/NetheriteNinja10/Pioneers-MC-Mods) repo and downloaded from its releases. It is not on
 26.3 or 26.4: those draw through a new graphics layer that it would have to be rewritten for. The Forge 1.20.1 build has only been run in a dev client, and without Sodium it uses
 the vanilla renderer path (no per-pixel shadows).
+
+**Meshelium** ([source](https://github.com/ajz811/Meshelium), LGPL-3.0) is installed on **Fabric 26.3** with the Sodium
+0.9.2 it is made for. It draws Sodium's terrain with Vulkan mesh shaders, so it only works on a GPU with
+`VK_EXT_mesh_shader` and on Minecraft's Vulkan backend: Pioneers asks for "Prefer Vulkan" in a new instance's
+options (an instance that already says what it wants is left alone; a linked instance is never touched), and on a GPU
+without mesh shaders the game goes on with Sodium alone. It is not on 26.4 yet: 26.4 changed how the game draws terrain
+and renders in Vulkan, and Meshelium has no build for it.
+
+**Voxy** (level of detail terrain far past the render distance, 0.2.16-beta) is installed on **Fabric 1.21.11**, the one
+version of the client it has an official build for. It accepts only a few Sodium releases, so 1.21.11 now pins Sodium
+0.8.12. Where Voxy has no build, an unofficial one such as [Roxy](https://modrinth.com/mod/roxy) (runs Voxy's own jar on
+NeoForge 1.21.1) can be added to the instance's mods by hand: Pioneers does not add a second Voxy beside Roxy or a Voxy of
+the instance's own, nor beside Distant Horizons, and it does not install Meshelium or Voxy beside a Sodium of the
+instance's own that is another release than the one it pins. Roxy itself has not been run with the Pioneers renderer yet.
 
 ## Modpacks, mods, jarmods and presets
 

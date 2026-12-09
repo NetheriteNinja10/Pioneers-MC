@@ -224,7 +224,8 @@ impl Launcher {
         if i.use_client() {
             rep.stage("Installing Pioneers client");
             let state_file = if separate { client::STATE_FILE } else { state };
-            let place = client::Place { into, game: &game, state_file, shared: i.linked() };
+            let jar = self.dirs.versions.join(&i.mc_version).join(format!("{}.jar", i.mc_version));
+            let place = client::Place { into, game: &game, state_file, shared: i.linked(), data_version: client::data_version(&jar) };
             client::install(&self.http, cancel, &place, &i.mc_version, &i.loader, rep)?;
         }
         Ok(())

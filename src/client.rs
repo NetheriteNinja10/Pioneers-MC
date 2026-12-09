@@ -136,29 +136,69 @@ fn release(name: &str) -> &str {
     from.split('+').next().unwrap_or(from)
 }
 
+/// Mods that are the same one under another name: Roxy runs Voxy where Voxy itself has no build.
+fn same_mod(id: &str) -> &[&str] {
+    match id {
+        "voxy" => &["roxy"],
+        _ => &[],
+    }
+}
+
+/// Mods that reach into Sodium and so need the very Sodium the client pins.
+fn needs_our_sodium(id: &str) -> bool {
+    matches!(id, "pioneers_renderer" | "meshelium" | "voxy")
+}
+
 /// Why a component stays out of an instance that has `own`, if it does.
 fn clash(c: &Component, all: &[Component], own: &HashMap<String, String>) -> Option<String> {
     let id = mod_id(c.id);
-    if own.contains_key(id) {
-        return Some(format!("the instance has its own {id}"));
+    if let Some(theirs) = std::iter::once(id).chain(same_mod(id).iter().copied()).find(|i| own.contains_key(*i)) {
+        return Some(format!("the instance has its own {theirs}"));
     }
     let replacements: &[&str] = match id {
         "sodium" => &["embeddium", "rubidium", "optifine", "optifabric"],
         "lithium" => &["canary", "radium"],
         "pioneers_renderer" => &["embeddium", "rubidium", "optifine", "optifabric", "iris", "oculus", "nvidium"],
+        "meshelium" => &["embeddium", "rubidium", "optifine", "optifabric", "iris", "oculus", "nvidium"],
+        "voxy" => &["distanthorizons"],
         _ => &[],
     };
     if let Some(other) = replacements.iter().find(|r| own.contains_key(**r)) {
         return Some(format!("it does not go with {other}"));
     }
-    // Our renderer reaches into Sodium, so it needs the Sodium it was made for.
+    // These reach into Sodium, so they need the Sodium they were made for.
     let ours = all.iter().find(|c| c.id == "sodium").map(|c| release(c.file));
-    match (id, own.get("sodium"), ours) {
-        ("pioneers_renderer", Some(theirs), Some(ours)) if release(theirs) != ours => {
+    match (needs_our_sodium(id), own.get("sodium"), ours) {
+        (true, Some(theirs), Some(ours)) if release(theirs) != ours => {
             Some(format!("it needs Sodium {ours} and the instance has {theirs}"))
         }
         _ => None,
     }
+}
+
+/// Meshelium only draws on Vulkan, which Minecraft 26.3 uses only when asked to.
+/// Asks for it unless the options already say what the player wants. The game
+/// drops the settings of an options file that does not say which version wrote
+/// it, so a file is only made or added to when the version is known.
+fn prefer_vulkan(game: &Path, data_version: Option<u32>) -> Result<()> {
+    const KEY: &str = "preferredGraphicsBackend";
+    let file = game.join("options.txt");
+    let mut text = fs::read_to_string(&file).unwrap_or_default();
+    if text.lines().any(|l| l.starts_with(KEY)) {
+        return Ok(());
+    }
+    if text.is_empty() {
+        let Some(v) = data_version else { return Ok(()) };
+        text = format!("version:{v}\n");
+    } else if !text.lines().any(|l| l.starts_with("version:")) {
+        return Ok(());
+    }
+    if !text.ends_with('\n') {
+        text.push('\n');
+    }
+    text.push_str(&format!("{KEY}:\"vulkan\"\n"));
+    fs::write(file, text)?;
+    Ok(())
 }
 
 /// The account switcher saves its sign-ins in the game folder, and another
@@ -176,6 +216,16 @@ pub struct Place<'a> {
     pub state_file: &'a str,
     /// The game folder is another launcher's.
     pub shared: bool,
+    /// The data version of the game's jar, which an options file has to name.
+    pub data_version: Option<u32>,
+}
+
+/// The data version a Minecraft jar says it is, e.g. 5023.
+pub fn data_version(jar: &Path) -> Option<u32> {
+    let mut zip = zip::ZipArchive::new(fs::File::open(jar).ok()?).ok()?;
+    let mut text = String::new();
+    zip.by_name("version.json").ok()?.take(1 << 16).read_to_string(&mut text).ok()?;
+    serde_json::from_str::<Value>(&text).ok()?["world_version"].as_u64()?.try_into().ok()
 }
 
 pub fn install(http: &dl::Client, cancel: &Cancel, place: &Place, mc: &str, loader: &str, rep: &dyn Reporter) -> Result<()> {
@@ -228,7 +278,15 @@ fn install_from(
         let _ = fs::remove_file(mods.join(f));
     }
     want.sort();
-    write_json(&mods.join(place.state_file), &State { files: want })
+    write_json(&mods.join(place.state_file), &State { files: want })?;
+    if wanted.iter().any(|c| c.id == "meshelium") {
+        if place.shared {
+            rep.log("Pioneers client: Meshelium needs Prefer Vulkan under Video Settings, Graphics Backend".into());
+        } else {
+            prefer_vulkan(place.game, place.data_version)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -256,7 +314,7 @@ mod tests {
         let (http, c, game) = (dl::Client::new(), Cancel::default(), temp("client"));
         fs::create_dir_all(game.join("mods")).unwrap();
         fs::write(game.join("mods/mine.jar"), "keep").unwrap();
-        let place = Place { into: &game, game: &game, state_file: STATE_FILE, shared: false };
+        let place = Place { into: &game, game: &game, state_file: STATE_FILE, shared: false, data_version: None };
         install_from(&[Target { mc: "9", loader: "fabric", components: v1 }], &http, &c, &place, "9", "fabric", &Quiet).unwrap();
         assert!(game.join("mods/b.jar").is_file());
         install_from(&[Target { mc: "9", loader: "fabric", components: v2 }], &http, &c, &place, "9", "fabric", &Quiet).unwrap();
@@ -291,7 +349,7 @@ mod tests {
         fs::create_dir_all(game.join("mods")).unwrap();
         jar(&game.join("mods/theirs-sodium.jar"), "fabric.mod.json", "{\"id\":\"sodium\",\"version\":\"0.6.0+mc9\",\n\"description\":\"two\nlines\"}");
         jar(&game.join("mods/theirs-ferrite.jar"), "META-INF/neoforge.mods.toml", "[[mods]]\nmodId = \"ferritecore\"\nversion=\"7\"\n");
-        let place = Place { into: &apart, game: &game, state_file: STATE_FILE, shared: true };
+        let place = Place { into: &apart, game: &game, state_file: STATE_FILE, shared: true, data_version: None };
         install_from(&targets, &http, &c, &place, "9", "fabric", &Quiet).unwrap();
         // their Sodium is another one: ours and the renderer made for it stay out
         let got: Vec<_> = installed(&apart, STATE_FILE).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
@@ -302,6 +360,78 @@ mod tests {
         jar(&game.join("mods/theirs-sodium.jar"), "fabric.mod.json", "{\"id\":\"sodium\",\"version\":\"0.8.13+mc9\"}");
         install_from(&targets, &http, &c, &place, "9", "fabric", &Quiet).unwrap();
         assert!(apart.join("mods/renderer.jar").is_file() && !apart.join("mods/sodium-fabric-0.8.13+mc9.jar").exists());
+    }
+
+    #[test]
+    fn voxy_by_any_name_and_meshelium_stay_clear_of_the_instances_own() {
+        let srv = serve(|p| (200, p.as_bytes().to_vec()));
+        let comp = |id: &'static str, name: &str| Component { id, file: leak(name.into()), url: leak(format!("{}/{name}", srv.url)), sha1: "", size: 0 };
+        let parts: &'static [Component] = Box::leak(
+            vec![comp("sodium", "sodium-fabric-0.8.12+mc9.jar"), comp("voxy", "voxy.jar"), comp("meshelium", "meshelium.jar"), comp("lithium", "lithium.jar")]
+                .into_boxed_slice(),
+        );
+        let targets = [Target { mc: "9", loader: "fabric", components: parts }];
+        let (http, c, game, apart) = (dl::Client::new(), Cancel::default(), temp("voxy"), temp("voxy-client"));
+        fs::create_dir_all(game.join("mods")).unwrap();
+        let place = Place { into: &apart, game: &game, state_file: STATE_FILE, shared: true, data_version: None };
+        let names = || -> Vec<String> {
+            let mut v: Vec<_> = installed(&apart, STATE_FILE).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+            v.sort();
+            v
+        };
+
+        install_from(&targets, &http, &c, &place, "9", "fabric", &Quiet).unwrap();
+        assert_eq!(names(), ["lithium.jar", "meshelium.jar", "sodium-fabric-0.8.12+mc9.jar", "voxy.jar"]);
+
+        // Roxy is Voxy on a game Voxy has no build for: a second Voxy would only fight it
+        jar(&game.join("mods/roxy.jar"), "META-INF/neoforge.mods.toml", "[[mods]]\nmodId = \"roxy\"\nversion=\"0.4.2\"\n");
+        install_from(&targets, &http, &c, &place, "9", "fabric", &Quiet).unwrap();
+        assert_eq!(names(), ["lithium.jar", "meshelium.jar", "sodium-fabric-0.8.12+mc9.jar"]);
+        fs::remove_file(game.join("mods/roxy.jar")).unwrap();
+
+        // another LOD mod, and another renderer, keep ours out
+        jar(&game.join("mods/dh.jar"), "fabric.mod.json", "{\"id\":\"distanthorizons\",\"version\":\"2\"}");
+        jar(&game.join("mods/nv.jar"), "fabric.mod.json", "{\"id\":\"nvidium\",\"version\":\"1\"}");
+        install_from(&targets, &http, &c, &place, "9", "fabric", &Quiet).unwrap();
+        assert_eq!(names(), ["lithium.jar", "sodium-fabric-0.8.12+mc9.jar"]);
+        fs::remove_file(game.join("mods/dh.jar")).unwrap();
+        fs::remove_file(game.join("mods/nv.jar")).unwrap();
+
+        // a Sodium of another release: both need the one the client pins
+        jar(&game.join("mods/sodium.jar"), "fabric.mod.json", "{\"id\":\"sodium\",\"version\":\"0.8.14+mc9\"}");
+        install_from(&targets, &http, &c, &place, "9", "fabric", &Quiet).unwrap();
+        assert_eq!(names(), ["lithium.jar"]);
+    }
+
+    #[test]
+    fn asks_for_vulkan_only_when_the_player_has_not_chosen() {
+        let dir = temp("vulkan");
+        let read = || fs::read_to_string(dir.join("options.txt")).unwrap();
+        // no file and no way to tell which version it should say: leave it to the game
+        prefer_vulkan(&dir, None).unwrap();
+        assert!(!dir.join("options.txt").exists());
+        prefer_vulkan(&dir, Some(5023)).unwrap();
+        assert_eq!(read(), "version:5023\npreferredGraphicsBackend:\"vulkan\"\n");
+        // what the player chose stays
+        fs::write(dir.join("options.txt"), "version:5023\nfov:0.5\npreferredGraphicsBackend:\"opengl\"\n").unwrap();
+        prefer_vulkan(&dir, Some(5023)).unwrap();
+        assert_eq!(read(), "version:5023\nfov:0.5\npreferredGraphicsBackend:\"opengl\"\n");
+        // a file of the game's own gets the line added
+        fs::write(dir.join("options.txt"), "version:5023\nfov:0.5").unwrap();
+        prefer_vulkan(&dir, Some(5023)).unwrap();
+        assert_eq!(read(), "version:5023\nfov:0.5\npreferredGraphicsBackend:\"vulkan\"\n");
+        // one that names no version would lose the line
+        fs::write(dir.join("options.txt"), "fov:0.5\n").unwrap();
+        prefer_vulkan(&dir, Some(5023)).unwrap();
+        assert_eq!(read(), "fov:0.5\n");
+    }
+
+    #[test]
+    fn reads_the_data_version_of_a_game_jar() {
+        let dir = temp("dataversion");
+        jar(&dir.join("game.jar"), "version.json", "{\"id\":\"26.3\",\"world_version\":5023}");
+        assert_eq!(data_version(&dir.join("game.jar")), Some(5023));
+        assert_eq!(data_version(&dir.join("missing.jar")), None);
     }
 
     #[test]
