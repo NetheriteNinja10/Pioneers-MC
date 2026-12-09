@@ -56,6 +56,12 @@ Both also get the Pioneers renderer. Every one of these builds also gets AppleSk
 your Microsoft account from the game menu). It keeps sign-ins in the instance's game folder; Pioneers never copies
 them into presets or imports.
 
+**Always current.** On every launch the launcher reads the client list that the mods repository publishes
+(`client-pins.json`, updated automatically when a utility or renderer release is published) and installs what it says, so a
+new client version reaches you on your next launch without a new launcher. Only components from `github.com` and
+`cdn.modrinth.com` with a SHA-1 are accepted; if the list cannot be had or looks wrong, the list built into the launcher is
+used, and the last good list is kept for offline starts.
+
 ## Signing in with the Minecraft Launcher
 
 Settings > **Play through the Minecraft Launcher** makes **Play** install the instance, add a profile for it to the

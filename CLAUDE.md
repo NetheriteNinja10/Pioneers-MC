@@ -40,7 +40,7 @@ Isolate data with `PIONEERS_HOME=<dir>` or `--home`. Rust is in %USERPROFILE%\.c
   an instance's own Voxy or Roxy alone (`client::same_mod`).
 
 ## Renderer mod (separate repo NetheriteNinja10/Pioneers-MC-Mods, folder renderer/; local clone Desktop/PioneersMC-Mods)
-- Release flow: build the jar there, publish release `renderer-<ver>` in that repo, then pin its URL + SHA-1 in src/client_pins.rs.
+- Release flow: build the jar there and publish release `renderer-<ver>` / `utility-<ver>` in that repo. Its workflow `pin-client.yml` (script `scripts/pin-client.py <tag>`) then updates `client-pins.json` in the mods repo, which the launcher reads on every launch (`client::targets`, validated, 10-minute cache, falls back to the built-in `src/client_pins.rs`). No launcher release is needed for a mod update. Third-party pins (Sodium etc.) are edited in `client-pins.json`; regenerate the built-in table's fallback at launcher releases (`pioneers-mc client-manifest` prints the built-in list as JSON; keep `client_pins.rs` in step with `client-pins.json`).
 Fabric (Loom 1.19.4, Mojang mappings) client mod `pioneers_renderer`, MIT, written from scratch on top of Sodium. Milestones M1-M7 in the task brief; see git log for what is done.
 - Build: `cd renderer; ./gradlew build` -> build/libs/pioneers-renderer-*.jar. Loom 1.19 needs Gradle 9.8+ AND a Java 25 JVM to run Gradle (`unset JAVA_HOME` so the default JDK 25 is used); the mod itself compiles to Java 21 via toolchain.
 - Version pins live in renderer/gradle.properties (minecraft/loader/fabric api/sodium). Version-specific hooks are isolated in `compat/` and the two `Sodium*Mixin`s; shaders in assets/pioneers_renderer/shaders/.

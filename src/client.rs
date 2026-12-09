@@ -11,6 +11,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 pub struct Component {
     pub id: &'static str,
@@ -27,6 +29,128 @@ pub struct Target {
 }
 
 include!("client_pins.rs");
+
+/// Where the newest list of client components is published: a file in the mods repository, updated when a mod is
+/// released, so that the client stays current without a new launcher. TARGETS above is what this launcher shipped with
+/// and is used when the list cannot be had.
+const MANIFEST_URL: &str = "https://raw.githubusercontent.com/NetheriteNinja10/Pioneers-MC-Mods/main/client-pins.json";
+const MANIFEST_CACHE: &str = "client-pins.json";
+const MANIFEST_FRESH: Duration = Duration::from_secs(600);
+/// Only these hosts may serve a component, whatever the list says.
+const HOSTS: [&str; 2] = ["github.com", "cdn.modrinth.com"];
+
+#[derive(Deserialize)]
+struct Manifest {
+    version: u32,
+    targets: Vec<ManifestTarget>,
+}
+
+#[derive(Deserialize)]
+struct ManifestTarget {
+    mc: String,
+    loader: String,
+    components: Vec<ManifestComponent>,
+}
+
+#[derive(Deserialize)]
+struct ManifestComponent {
+    id: String,
+    file: String,
+    url: String,
+    sha1: String,
+    size: u64,
+}
+
+fn host_allowed(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    HOSTS.contains(&host)
+}
+
+/// The leaked copy is deliberate: a list is read at most every ten minutes and is a few kilobytes.
+fn keep(s: String) -> &'static str {
+    Box::leak(s.into_boxed_str())
+}
+
+/// Checks a published list and turns it into targets. Anything out of the ordinary rejects the whole list.
+fn parse_manifest(bytes: &[u8]) -> Result<Vec<Target>> {
+    let m: Manifest = serde_json::from_slice(bytes).context("bad client list")?;
+    anyhow::ensure!(m.version == 1, "client list version {} is not understood", m.version);
+    let mut out = Vec::new();
+    for t in m.targets {
+        anyhow::ensure!(!t.mc.is_empty() && !t.loader.is_empty(), "client list: target without a version or loader");
+        let mut parts = Vec::new();
+        for c in t.components {
+            let ok = !c.id.is_empty()
+                && c.id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"-_.".contains(&b))
+                && plain_name(&c.file)
+                && c.file.ends_with(".jar")
+                && host_allowed(&c.url)
+                && c.sha1.len() == 40
+                && c.sha1.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                && (1..=(200 << 20)).contains(&c.size);
+            anyhow::ensure!(ok, "client list: bad component {} for {} {}", c.id, t.mc, t.loader);
+            parts.push(Component { id: keep(c.id), file: keep(c.file), url: keep(c.url), sha1: keep(c.sha1), size: c.size });
+        }
+        let components: &'static [Component] = Box::leak(parts.into_boxed_slice());
+        out.push(Target { mc: keep(t.mc), loader: keep(t.loader), components });
+    }
+    Ok(out)
+}
+
+/// The published list's targets, then the built-in ones it does not cover.
+fn merged(live: Vec<Target>) -> &'static [Target] {
+    let mut all = live;
+    for t in TARGETS {
+        if !all.iter().any(|a| a.mc == t.mc && a.loader == t.loader) {
+            all.push(Target { mc: t.mc, loader: t.loader, components: t.components });
+        }
+    }
+    Box::leak(all.into_boxed_slice())
+}
+
+static LIVE: Mutex<Option<(Instant, &'static [Target])>> = Mutex::new(None);
+
+/// The newest targets: the published list when it can be had (or the copy kept from the last time), else the
+/// built-in ones.
+fn targets(http: &dl::Client, cache: &Path, rep: &dyn Reporter) -> &'static [Target] {
+    let mut slot = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((at, t)) = *slot {
+        if at.elapsed() < MANIFEST_FRESH {
+            return t;
+        }
+    }
+    let file = cache.join(MANIFEST_CACHE);
+    let live = match http.get_bytes_quick(MANIFEST_URL, 1 << 20).and_then(|b| parse_manifest(&b).map(|t| (b, t))) {
+        Ok((bytes, t)) => {
+            let _ = fs::create_dir_all(cache).and_then(|_| fs::write(&file, bytes));
+            Some(t)
+        }
+        Err(e) => {
+            rep.log(format!("Pioneers client: could not get the latest list ({e:#}); using the last one"));
+            fs::read(&file).ok().and_then(|b| parse_manifest(&b).ok())
+        }
+    };
+    let all = live.map_or(TARGETS, merged);
+    *slot = Some((Instant::now(), all));
+    all
+}
+
+/// The built-in targets as a client list: what the mods repository publishes as client-pins.json.
+pub fn manifest_json() -> String {
+    let targets: Vec<Value> = TARGETS
+        .iter()
+        .map(|t| {
+            let components: Vec<Value> = t
+                .components
+                .iter()
+                .map(|c| serde_json::json!({ "id": c.id, "file": c.file, "url": c.url, "sha1": c.sha1, "size": c.size }))
+                .collect();
+            serde_json::json!({ "mc": t.mc, "loader": t.loader, "components": components })
+        })
+        .collect();
+    serde_json::to_string_pretty(&serde_json::json!({ "version": 1, "targets": targets })).unwrap_or_default()
+}
 
 /// Lists what the client put into a mods folder.
 pub const STATE_FILE: &str = ".pioneers-client.json";
@@ -228,8 +352,16 @@ pub fn data_version(jar: &Path) -> Option<u32> {
     serde_json::from_str::<Value>(&text).ok()?["world_version"].as_u64()?.try_into().ok()
 }
 
-pub fn install(http: &dl::Client, cancel: &Cancel, place: &Place, mc: &str, loader: &str, rep: &dyn Reporter) -> Result<()> {
-    install_from(TARGETS, http, cancel, place, mc, loader, rep)
+pub fn install(
+    http: &dl::Client,
+    cache: &Path,
+    cancel: &Cancel,
+    place: &Place,
+    mc: &str,
+    loader: &str,
+    rep: &dyn Reporter,
+) -> Result<()> {
+    install_from(targets(http, cache, rep), http, cancel, place, mc, loader, rep)
 }
 
 fn install_from(
@@ -293,6 +425,46 @@ fn install_from(
 mod tests {
     use super::*;
     use crate::testutil::{serve, temp};
+
+    #[test]
+    fn the_built_in_list_is_a_valid_published_list() {
+        let parsed = parse_manifest(manifest_json().as_bytes()).unwrap();
+        assert_eq!(parsed.len(), TARGETS.len());
+        for (a, b) in parsed.iter().zip(TARGETS) {
+            assert_eq!((a.mc, a.loader, a.components.len()), (b.mc, b.loader, b.components.len()));
+        }
+    }
+
+    #[test]
+    fn a_published_list_is_checked_before_it_is_believed() {
+        let good = r#"{"version":1,"targets":[{"mc":"1.21.1","loader":"fabric","components":[{"id":"x","file":"x.jar",
+            "url":"https://github.com/a/b/releases/download/t/x.jar","sha1":"0123456789abcdef0123456789abcdef01234567","size":5}]}]}"#;
+        assert_eq!(parse_manifest(good.as_bytes()).unwrap()[0].components[0].file, "x.jar");
+        let bad = [
+            good.replace("\"version\":1", "\"version\":2"),
+            good.replace("https://github.com", "http://github.com"),
+            good.replace("https://github.com", "https://evil.example"),
+            good.replace("https://github.com", "https://github.com.evil.example"),
+            good.replace("https://github.com/a", "https://github.com@evil.example/a"),
+            good.replace("x.jar\",", "../x.jar\","),
+            good.replace("0123456789abcdef0123456789abcdef01234567", "ABC"),
+            good.replace("\"size\":5", "\"size\":0"),
+            good.replace("\"id\":\"x\"", "\"id\":\"X y\""),
+            "not json".to_string(),
+        ];
+        for b in bad {
+            assert!(parse_manifest(b.as_bytes()).is_err(), "accepted {b}");
+        }
+    }
+
+    #[test]
+    fn built_in_targets_fill_in_what_a_published_list_leaves_out() {
+        let live = vec![Target { mc: "1.21.1", loader: "fabric", components: &[] }];
+        let all = merged(live);
+        assert!(all[0].components.is_empty());
+        assert!(all.iter().any(|t| t.mc == "1.21.11" && t.loader == "fabric"));
+        assert_eq!(all.iter().filter(|t| t.mc == "1.21.1" && t.loader == "fabric").count(), 1);
+    }
 
     struct Quiet;
     impl Reporter for Quiet {

@@ -136,6 +136,11 @@ fn run(home: PathBuf, cmd: &str, raw: &[String]) -> Result<()> {
             println!("pioneers-mc {}", crate::core::version());
             return Ok(());
         }
+        // not in the help: prints the built-in client components as the list the mods repository publishes
+        "client-manifest" => {
+            println!("{}", client::manifest_json());
+            return Ok(());
+        }
         "install" => return installer::install(&options(&home)).map(|_| ()),
         "uninstall" => return installer::uninstall(&options(&home)),
         "eula" => {

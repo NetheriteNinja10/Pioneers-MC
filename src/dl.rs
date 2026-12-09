@@ -153,6 +153,16 @@ impl Client {
         })
     }
 
+    /// One attempt, no retries and a size limit: for small files the launcher can do without.
+    pub fn get_bytes_quick(&self, url: &str, most: u64) -> Result<Vec<u8>> {
+        let mut out = Vec::new();
+        self.reader(url, &[])?.take(most + 1).read_to_end(&mut out)?;
+        if out.len() as u64 > most {
+            bail!("GET {url}: more than {most} bytes");
+        }
+        Ok(out)
+    }
+
     pub fn get_bytes(&self, cancel: &Cancel, url: &str) -> Result<Vec<u8>> {
         self.get_bytes_with(cancel, url, &[])
     }

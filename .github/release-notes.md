@@ -1,7 +1,8 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.11.2
-- **Server list and joining work again with the client** (utility 0.5.2). The client's main-menu server buttons could break the game's own server lookup for the whole session, so servers never answered and joining sat on "Connecting to the server". If you had worked around it by turning off "Show who is on your servers", you can turn it back on.
+## New in 0.12.0
+- **The client updates itself.** On every launch the launcher reads the current client list and installs it, so new versions of the Pioneers mods reach you on your next launch without a new launcher. If the list cannot be reached, the one built into the launcher is used.
+- **Your cosmetics show only on you** (utility 0.5.3): your own particle, lightning and hit effects, custom shield image and item sizes are no longer drawn on other players. Other players still show what they share through player sync.
 
 ## Download
 Pick the file for your system:
