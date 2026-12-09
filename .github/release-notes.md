@@ -1,12 +1,7 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.10.0
-- **Play other launchers' instances where they are** (*Import* > *Play in place*), with the Pioneers client mods if you want them.
-- **Minecraft 26.4**, and the Pioneers renderer now on 1.21.11 too.
-- **Item borders and item tooltips** (off by default), styled globally, by rarity colour, by name or per item, with your own background pictures.
-- **Enchant glint colours**, seen by others who use player sync. A sync server you set up earlier has to be deployed again.
-- **Shulker box previews**, a **main menu** you can rearrange, and **panoramas** taken where you stand.
-- New nether portals, a Saturn-like ringed planet, a setting for end portal particles, and model-shaped entity shadows on 1.21.11.
+## New in 0.10.1
+- The client's cosmetic effects (velocity, mace and spear hits, totem chams) now start off. If you had them on, they are switched off once; turn them back on in the Pioneers Utility menu.
 
 ## Download
 Pick the file for your system:
