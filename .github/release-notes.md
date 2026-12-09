@@ -1,7 +1,7 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.11.1
-- **Player sync publishing works** (utility 0.5.1). The game now proves your account with the chat key Mojang has certified for it, so publishing works after switching accounts too, for example with Essential. Redeploy the sync server (`npx wrangler deploy`). Accounts without a chat key (offline, or chat restricted) cannot publish but still see others.
+## New in 0.11.2
+- **Server list and joining work again with the client** (utility 0.5.2). The client's main-menu server buttons could break the game's own server lookup for the whole session, so servers never answered and joining sat on "Connecting to the server". If you had worked around it by turning off "Show who is on your servers", you can turn it back on.
 
 ## Download
 Pick the file for your system:
