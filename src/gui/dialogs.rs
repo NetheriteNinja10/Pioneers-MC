@@ -347,6 +347,7 @@ pub fn new_instance(ui: &Rc<Ui>) {
                 if !link.is_empty() {
                     l.new_from_repo(&cancel, &link, instance).map(|(i, _)| i)
                 } else if !folder.is_empty() {
+                    let add_client = instance.use_client();
                     let found = Found {
                         source: "folder",
                         name: instance.name,
@@ -356,7 +357,7 @@ pub fn new_instance(ui: &Rc<Ui>) {
                         game: folder.into(),
                         memory_mb: instance.memory_mb,
                     };
-                    l.migrate(&cancel, &found).map(|(i, _)| i)
+                    l.migrate(&cancel, &found, add_client).map(|(i, _)| i)
                 } else {
                     l.new_instance(&cancel, instance)
                 }
@@ -387,7 +388,7 @@ pub fn new_instance(ui: &Rc<Ui>) {
 }
 
 pub fn import(ui: &Rc<Ui>) {
-    let mut d = modal(460, 396, "Import");
+    let mut d = modal(460, 440, "Import");
     at(label("A modpack file (Modrinth or CurseForge)", 12, text()), 12, 8, 436, 20);
     row_label("GitHub repo", 32);
     let repo = at(input(), 112, 32, 336, 24);
@@ -396,11 +397,15 @@ pub fn import(ui: &Rc<Ui>) {
     let mut choose = at(button("Choose file…"), 332, 60, 116, 24);
     at(label("Repo and pack name are optional; with them the pack updates itself.", 11, muted()), 12, 88, 436, 18);
 
-    at(label("From another launcher (the original is not changed)", 12, text()), 12, 116, 436, 20);
+    at(label("From another launcher", 12, text()), 12, 116, 436, 20);
     let list = List::new(32, "Looking…");
-    at(list.w.clone(), 12, 140, 436, 210);
-    let mut copy = at(colored("Import selected", accent()), 12, 360, 130, 26);
-    let mut close = at(button("Close"), 362, 360, 86, 26);
+    at(list.w.clone(), 12, 140, 436, 196);
+    at(label("Play in place runs it from its own folder, so worlds and mods stay shared.", 11, muted()), 12, 340, 436, 18);
+    at(label("Copy makes a separate instance here and leaves the original alone.", 11, muted()), 12, 356, 436, 18);
+    let client = at(check("Add the Pioneers client mods", false), 12, 380, 436, 22);
+    let mut link = at(colored("Play in place", accent()), 12, 408, 120, 26);
+    let mut copy = at(button("Copy here"), 140, 408, 110, 26);
+    let mut close = at(button("Close"), 362, 408, 86, 26);
 
     let found: Rc<RefCell<Vec<Found>>> = Rc::default();
     let (rows, kept, win) = (list.clone(), found.clone(), d.clone());
@@ -437,13 +442,23 @@ pub fn import(ui: &Rc<Ui>) {
         win.hide();
         importing(&u, move |l| l.import_pack(&Cancel::default(), &file, "", &link, &pack).map(|(i, _)| i.id));
     });
+    let (u, mut win, rows, kept, add) = (ui.clone(), d.clone(), list.clone(), found.clone(), client.clone());
+    link.set_callback(move |_| {
+        let Some(chosen) = rows.selected().and_then(|n| kept.borrow().get(n).cloned()) else {
+            return message("Pick an instance in the list first.");
+        };
+        let add = add.value();
+        win.hide();
+        importing(&u, move |l| l.link(&Cancel::default(), &chosen, add).map(|i| i.id));
+    });
     let (u, mut win) = (ui.clone(), d.clone());
     copy.set_callback(move |_| {
         let Some(chosen) = list.selected().and_then(|n| found.borrow().get(n).cloned()) else {
             return message("Pick an instance in the list first.");
         };
+        let add = client.value();
         win.hide();
-        importing(&u, move |l| l.migrate(&Cancel::default(), &chosen).map(|(i, _)| i.id));
+        importing(&u, move |l| l.migrate(&Cancel::default(), &chosen, add).map(|(i, _)| i.id));
     });
     d.make_resizable(false);
     run(d);

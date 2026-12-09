@@ -40,7 +40,8 @@ Commands:
   delete <instance>
   import <pack file> [--name N] [--repo URL --pack NAME]   Modrinth .mrpack or CurseForge .zip
   launchers               list instances of other launchers
-  migrate <number>        copy one of those into this launcher
+  migrate <number> [--client]   copy one of those into this launcher
+  link <number> [--client]      play one of those from its own folder
   mods list <instance>
   mods search <instance> <query> [--source modrinth|curseforge]
   mods add <instance> <project id> [--source modrinth|curseforge]
@@ -149,7 +150,7 @@ fn run(home: PathBuf, cmd: &str, raw: &[String]) -> Result<()> {
             println!("Accepted: {}", eula::accepted(&root));
             return Ok(());
         }
-        "ui" | "list" | "create" | "launch" | "prepare" | "delete" | "import" | "mods" | "preset" | "versions" | "loaders" | "launchers" | "migrate" => {}
+        "ui" | "list" | "create" | "launch" | "prepare" | "delete" | "import" | "mods" | "preset" | "versions" | "loaders" | "launchers" | "migrate" | "link" => {}
         other => {
             eprintln!("unknown command {other:?}\n\n{USAGE}");
             std::process::exit(2);
@@ -222,9 +223,16 @@ fn run(home: PathBuf, cmd: &str, raw: &[String]) -> Result<()> {
             let found = import::find(&import::Places::host());
             let n: usize = a.word(0, "number from the launchers list")?.parse()?;
             let f = n.checked_sub(1).and_then(|n| found.get(n)).ok_or_else(|| anyhow!("no instance number {n}"))?;
-            let (i, task) = l.migrate(&cancel, f)?;
+            let (i, task) = l.migrate(&cancel, f, a.has("client"))?;
             println!("Created {}", i.id);
             follow(&task)?;
+        }
+        "link" => {
+            let found = import::find(&import::Places::host());
+            let n: usize = a.word(0, "number from the launchers list")?.parse()?;
+            let f = n.checked_sub(1).and_then(|n| found.get(n)).ok_or_else(|| anyhow!("no instance number {n}"))?;
+            let i = l.link(&cancel, f, a.has("client"))?;
+            println!("Added {} (runs in {})", i.id, i.external_dir);
         }
         "mods" => {
             let sub = a.word(0, "subcommand (list, search, add)")?;

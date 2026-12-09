@@ -51,6 +51,17 @@ pub struct Instance {
     pub pack_tag: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub pack_date: String,
+    /// Another launcher's game folder this instance runs in place; empty for
+    /// the instance's own folder.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub external_dir: String,
+    /// That launcher, the instance's name there, and what it ran when last looked.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub source: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub source_name: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub source_version: String,
     pub icon_rev: i64,
     pub created: DateTime<Utc>,
     pub last_played: DateTime<Utc>,
@@ -76,6 +87,10 @@ impl Default for Instance {
             pack_name: String::new(),
             pack_tag: String::new(),
             pack_date: String::new(),
+            external_dir: String::new(),
+            source: String::new(),
+            source_name: String::new(),
+            source_version: String::new(),
             icon_rev: 0,
             created: never(),
             last_played: never(),
@@ -84,6 +99,11 @@ impl Default for Instance {
 }
 
 impl Instance {
+    /// Whether it runs in another launcher's folder.
+    pub fn linked(&self) -> bool {
+        !self.external_dir.is_empty()
+    }
+
     pub fn use_client(&self) -> bool {
         self.client == Some(true)
     }
@@ -142,6 +162,13 @@ impl Store {
     }
 
     pub fn game_dir(&self, id: &str) -> PathBuf {
+        match self.get(id) {
+            Ok(i) if i.linked() => PathBuf::from(i.external_dir),
+            _ => self.own_dir(id),
+        }
+    }
+    /// The folder of the instance's own, which a linked one leaves empty.
+    fn own_dir(&self, id: &str) -> PathBuf {
         self.dir.join(id).join("minecraft")
     }
     pub fn natives_dir(&self, id: &str) -> PathBuf {
@@ -206,7 +233,9 @@ impl Store {
         fs::create_dir_all(&self.dir)?;
         i.id = self.free_id(&i.name)?;
         i.created = Utc::now();
-        fs::create_dir_all(self.game_dir(&i.id))?;
+        if !i.linked() {
+            fs::create_dir_all(self.own_dir(&i.id))?;
+        }
         self.save(&i)?;
         Ok(i)
     }
@@ -228,10 +257,20 @@ impl Store {
         copy.created = Utc::now();
         copy.last_played = never();
         let mut total = 0;
-        if self.game_dir(id).exists() {
-            copy_tree(&self.game_dir(id), &self.game_dir(&copy.id), &mut total, u64::MAX)?;
+        let (from, to) = (self.game_dir(id), self.own_dir(&copy.id));
+        // A copy of a linked instance is one of our own: another launcher's
+        // bookkeeping and any sign-ins stay where they are.
+        if src.linked() {
+            copy.external_dir.clear();
+            copy.source.clear();
+            copy.source_name.clear();
+            copy.source_version.clear();
+            fs::create_dir_all(&to)?;
+            crate::import::copy_game(&from, &to, &crate::core::Cancel::default(), &|_| {})?;
+        } else if from.exists() {
+            copy_tree(&from, &to, &mut total, u64::MAX)?;
         } else {
-            fs::create_dir_all(self.game_dir(&copy.id))?;
+            fs::create_dir_all(&to)?;
         }
         for (from, to) in [
             (self.icon_path(id), self.icon_path(&copy.id)),

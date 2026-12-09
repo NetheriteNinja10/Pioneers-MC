@@ -13,7 +13,7 @@ use crate::dl::{self, Item};
 use crate::instance::{Instance, Store};
 use crate::mc::{self, manifest, version::Version, Env};
 use crate::task::{self, Reporter};
-use crate::{client, javart, loader};
+use crate::{client, import, javart, loader};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -202,11 +202,54 @@ impl Launcher {
         Ok(own)
     }
 
+    /// Where the client of a linked Fabric instance is kept: beside it, so the
+    /// other launcher's folder stays as it was.
+    fn apart(&self, id: &str) -> PathBuf {
+        self.store.dir.join(id).join("client")
+    }
+
+    /// Puts the Pioneers client in place, or takes it out again.
+    pub(crate) fn install_client(&self, cancel: &Cancel, i: &Instance, rep: &dyn Reporter) -> Result<()> {
+        let game = self.store.game_dir(&i.id);
+        let apart = self.apart(&i.id);
+        let separate = i.linked() && i.loader == "fabric";
+        let state = if i.linked() { client::LINKED_STATE_FILE } else { client::STATE_FILE };
+        let into = if separate { &apart } else { &game };
+        if !i.use_client() || separate {
+            client::remove(&game, state)?;
+        }
+        if !i.use_client() || !separate {
+            client::remove(&apart, client::STATE_FILE)?;
+        }
+        if i.use_client() {
+            rep.stage("Installing Pioneers client");
+            let state_file = if separate { client::STATE_FILE } else { state };
+            let place = client::Place { into, game: &game, state_file, shared: i.linked() };
+            client::install(&self.http, cancel, &place, &i.mc_version, &i.loader, rep)?;
+        }
+        Ok(())
+    }
+
+    /// Has Fabric load the client mods that are kept apart.
+    pub(crate) fn add_mods_arg(&self, i: &Instance) -> Option<String> {
+        if !i.linked() || i.loader != "fabric" {
+            return None;
+        }
+        let jars = client::installed(&self.apart(&i.id), client::STATE_FILE);
+        let list = std::env::join_paths(jars).ok()?.into_string().ok()?;
+        (!list.is_empty()).then(|| format!("-Dfabric.addMods={list}"))
+    }
+
     /// Downloads and installs everything, then builds the command line.
     pub fn prepare(&self, cancel: &Cancel, i: &mut Instance, rep: &dyn Reporter) -> Result<Plan> {
+        // A linked instance runs what the other launcher says it runs now.
+        let others = if i.linked() && !cfg!(test) { import::find(&import::Places::host()) } else { Vec::new() };
+        self.follow(cancel, i, &others, rep)?;
         let game = self.store.game_dir(&i.id);
-        for d in [&game, &game.join("jarmods")] {
-            std::fs::create_dir_all(d)?;
+        if !i.linked() {
+            for d in [&game, &game.join("jarmods")] {
+                std::fs::create_dir_all(d)?;
+            }
         }
         let progress = |p: dl::Progress| {
             if p.total_bytes > 0 {
@@ -230,12 +273,7 @@ impl Launcher {
         if !i.loader.is_empty() {
             version_id = self.loaders.install(cancel, &i.loader, &i.mc_version, &i.loader_version, &java, rep)?;
         }
-        if i.use_client() {
-            rep.stage("Installing Pioneers client");
-            client::install(&self.http, cancel, &game, &i.mc_version, &i.loader, rep)?;
-        } else {
-            client::remove(&game)?;
-        }
+        self.install_client(cancel, i, rep)?;
         if i.version_id != version_id {
             i.version_id = version_id.clone();
             let _ = self.store.save(i);
@@ -324,6 +362,7 @@ impl Launcher {
 
         let mut args = vec![format!("-Xmx{}M", i.memory_mb)];
         args.extend(split_args(&i.jvm_args));
+        args.extend(self.add_mods_arg(i));
         if i.mc_version.starts_with(['a', 'b']) {
             args.push("-Djava.util.Arrays.useLegacyMergeSort=true".into());
         }

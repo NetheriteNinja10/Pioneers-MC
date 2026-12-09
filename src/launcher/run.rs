@@ -22,6 +22,11 @@ fn quoted(args: &[String]) -> String {
 impl Launcher {
     /// Deletes an instance, and its profile in the Minecraft Launcher if it has one.
     pub fn delete(&self, id: &str) -> Result<()> {
+        // Take our own files out of a linked instance's folder; the rest stays.
+        let i = self.store.get(id)?;
+        if i.linked() {
+            crate::client::remove(&self.store.game_dir(id), crate::client::LINKED_STATE_FILE)?;
+        }
         self.store.delete(id)?;
         official::forget(id);
         Ok(())

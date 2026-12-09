@@ -16,6 +16,7 @@ about 20 MB of memory (3-7 MB of it private).
 
 | Minecraft | Vanilla | Fabric | Forge | NeoForge |
 |-----------|:-------:|:------:|:-----:|:--------:|
+| 26.4      | yes | yes | not out yet | yes (beta) |
 | 26.3      | yes | yes | yes | yes |
 | 1.21.11   | yes | yes | yes | yes |
 | 1.21.1    | yes | yes | yes | yes |
@@ -45,9 +46,10 @@ It pauses while the window is minimised and while a game is running. A still pic
 ## Pioneers client
 
 New instances have **Use the Pioneers client** ticked by default (`create --no-client` or the checkbox to turn it
-off; it can be changed later in the instance settings). On **Fabric** for Minecraft 1.21.1, 1.21.11 and 26.3 it
+off; it can be changed later in the instance settings). On **Fabric** for Minecraft 1.21.1, 1.21.11, 26.3 and 26.4 it
 installs Fabric API, Sodium, Lithium, FerriteCore, Entity Culling and C2ME (plus ModernFix and Noisium on 1.21.1, the only version they exist for), each pinned to an exact Modrinth file and
-SHA-1 checked. **NeoForge 1.21.1** gets Sodium, Lithium, FerriteCore, Entity Culling, ModernFix, Noisium and C2ME, and
+SHA-1 checked. 26.4 is new: FerriteCore has no build for it yet, and neither do AppleSkin and the account switcher
+below; its C2ME is an alpha. **NeoForge 1.21.1** gets Sodium, Lithium, FerriteCore, Entity Culling, ModernFix, Noisium and C2ME, and
 **Forge 1.20.1** gets FerriteCore, Entity Culling, ModernFix and Noisium (Sodium and Lithium have no Forge 1.20.1 build).
 Both also get the Pioneers renderer. Every one of these builds also gets AppleSkin (food and saturation on the HUD) and
 [In-Game Account Switcher](https://github.com/The-Fireplace-Minecraft-Mods/In-Game-Account-Switcher) (sign in with
@@ -63,12 +65,15 @@ jarmods, and mod loaders for beta versions, are still started by Pioneers (offli
 Other versions and loaders accept the option but install nothing yet. Turning it off removes only the mods the client
 installed.
 
-On Fabric (1.21.1, 1.21.11, 26.3) it also installs the Pioneers utility mod: HUDs, crosshair, hit reach indicator,
-mace and spear effects, custom shield image and more, from a menu on the pause screen. Its optimizers are off by default.
+On Fabric (1.21.1, 1.21.11, 26.3, 26.4) it also installs the Pioneers utility mod: HUDs, crosshair, hit reach indicator,
+mace and spear effects, custom shield image, shulker box preview, item borders and fancy item tooltips, enchant glint
+colours, a main menu you can rearrange (with buttons straight to your servers), panoramas taken where you stand as the
+menu background, and more. Its menu is on the pause screen and
+the title screen. Its optimizers are off by default.
 
-On 1.21.1 (Fabric, NeoForge) and Forge 1.20.1 it also installs the Pioneers renderer (coloured light, shadows, sky, fog, water), built in the
-[Pioneers-MC-Mods](https://github.com/NetheriteNinja10/Pioneers-MC-Mods) repo and downloaded from its releases. Ports to
-1.21.11 and 26.3 are still to do. The Forge 1.20.1 build has only been run in a dev client, and without Sodium it uses
+On 1.21.1 (Fabric, NeoForge), 1.21.11 (Fabric) and Forge 1.20.1 it also installs the Pioneers renderer (coloured light, shadows, sky, fog, water), built in the
+[Pioneers-MC-Mods](https://github.com/NetheriteNinja10/Pioneers-MC-Mods) repo and downloaded from its releases. It is not on
+26.3 or 26.4: those draw through a new graphics layer that it would have to be rewritten for. The Forge 1.20.1 build has only been run in a dev client, and without Sodium it uses
 the vanilla renderer path (no per-pixel shadows).
 
 ## Modpacks, mods, jarmods and presets
@@ -96,9 +101,20 @@ the vanilla renderer path (no per-pixel shadows).
 
 ## Importing from other launchers
 
-*Import* lists the instances of the vanilla launcher, Prism Launcher, ATLauncher, CurseForge and the Modrinth App,
-and copies the one you pick (worlds, mods, configs, packs; not logs). The original is not changed. Accounts are not
-imported. For anything else, including Feather and Lunar, use *New* and **Copy files from** with its game folder
+*Import* lists the instances of the vanilla launcher, Prism Launcher, ATLauncher, CurseForge and the Modrinth App.
+Pick one, then:
+
+- **Play in place** (`link <number>`) starts it from its own folder, so worlds, mods and settings stay shared with the
+  other launcher, and a Minecraft or loader update made there is picked up at the next start. Deleting it in Pioneers
+  leaves those files alone.
+- **Copy here** (`migrate <number>`) copies it (worlds, mods, configs, packs; not logs) into a separate instance and
+  does not change the original.
+
+Either way you can tick **Add the Pioneers client mods** (`--client`). Mods the instance already has, or that clash
+with its own, are left out. For a linked Fabric instance the client mods are kept in Pioneers' folder, so the other
+launcher's mod list does not change; for a linked Forge or NeoForge instance they are added to its `mods` folder. The
+account switcher is not added to a linked instance, because it would save sign-ins in the other launcher's folder.
+Accounts are never imported. For anything else, including Feather and Lunar, use *New* and **Copy files from** with its game folder
 (those two normally use `.minecraft`). Prism and Modrinth support is tested with sample data only.
 
 ## Modpacks that update from GitHub

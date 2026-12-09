@@ -1,8 +1,12 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.9.0
-- **Play through the Minecraft Launcher** (Settings): Pioneers sets the instance up there and the official launcher signs you in, so online servers work.
-- **In-Game Account Switcher** is now part of the Pioneers client: sign in with your Microsoft account from inside the game.
+## New in 0.10.0
+- **Play other launchers' instances where they are** (*Import* > *Play in place*), with the Pioneers client mods if you want them.
+- **Minecraft 26.4**, and the Pioneers renderer now on 1.21.11 too.
+- **Item borders and item tooltips** (off by default), styled globally, by rarity colour, by name or per item, with your own background pictures.
+- **Enchant glint colours**, seen by others who use player sync. A sync server you set up earlier has to be deployed again.
+- **Shulker box previews**, a **main menu** you can rearrange, and **panoramas** taken where you stand.
+- New nether portals, a Saturn-like ringed planet, a setting for end portal particles, and model-shaped entity shadows on 1.21.11.
 
 ## Download
 Pick the file for your system:
@@ -27,9 +31,9 @@ On Windows: `.\pioneers-mc-windows-amd64.exe install`. You can also just run the
 Verify downloads with `SHA256SUMS`.
 
 ## Supported
-Minecraft 26.3, 1.21.11, 1.21.1, 1.12.2, 1.8.9 and b1.7.3, with Fabric, Forge and NeoForge wherever each exists for that version. The right Java is downloaded automatically.
+Minecraft 26.4, 26.3, 1.21.11, 1.21.1, 1.12.2, 1.8.9 and b1.7.3, with Fabric, Forge and NeoForge wherever each exists for that version. The right Java is downloaded automatically.
 
 ## Pre-release caveats
 - The EULA is a **placeholder**; the real one is not written yet.
 - The launcher itself plays **offline**; to join online servers sign in with the account switcher or through the Minecraft Launcher. You must own Minecraft.
-- The utility mod has not been tested on real servers; muffled sounds have not been checked by ear, cosmetics sync has not run between two real players, and AppleSkin and the account switcher have only been run together on Fabric 1.21.1, without signing in. The hand-off to the Minecraft Launcher has only been tried against a stand-in folder. The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. The GitHub modpack updater has only been tried against a test server, and Prism and Modrinth import only with sample data. The Rust version has only been used on Windows; the Linux and macOS builds pass their automated tests, but their window has never been opened. Its downloading has had little real-world testing. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.
+- The utility mod has not been tested on real servers; muffled sounds have not been checked by ear, cosmetics sync has not run between two real players, and AppleSkin and the account switcher have only been run together on Fabric 1.21.1, without signing in. Playing another launcher's instance has only been tried with a stand-in ATLauncher Fabric instance, not with Forge or NeoForge ones. The hand-off to the Minecraft Launcher has only been tried against a stand-in folder. The Forge 1.20.1 renderer has only been run in a dev client, and CurseForge support is untested against the live API. The GitHub modpack updater has only been tried against a test server, and Prism and Modrinth import only with sample data. The Rust version has only been used on Windows; the Linux and macOS builds pass their automated tests, but their window has never been opened. Its downloading has had little real-world testing. macOS may block an unsigned download; right-click > Open, or run `xattr -d com.apple.quarantine <file>`.

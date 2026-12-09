@@ -30,6 +30,65 @@ fn mod_files_toggle_and_stay_inside() {
     assert_eq!(l.list_mods("a").len(), 1);
 }
 
+/// Another launcher's instance runs where it is, follows version changes made
+/// there, and removing or copying it leaves that folder as it was.
+#[test]
+fn a_linked_instance_leaves_the_other_launcher_alone() {
+    let base = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let b2 = base.clone();
+    let srv = serve(move |path| {
+        let url = b2.lock().unwrap().clone();
+        let version = |id: &str| format!(r#"{{"id":"{id}","type":"release","mainClass":"Main","minecraftArguments":"x","libraries":[]}}"#);
+        let body = match path {
+            "/manifest.json" => {
+                format!(r#"{{"versions":[{{"id":"1.1","type":"release","url":"{url}/1.1.json"}},{{"id":"1.0","type":"release","url":"{url}/1.0.json"}}]}}"#)
+            }
+            "/1.0.json" => version("1.0"),
+            "/1.1.json" => version("1.1"),
+            _ => return (404, Vec::new()),
+        };
+        (200, body.into_bytes())
+    });
+    *base.lock().unwrap() = srv.url.clone();
+    let ep = Endpoints { version_manifest: format!("{}/manifest.json", srv.url), ..Endpoints::default() };
+    let l = Launcher::new(Dirs::new(temp("link-home")), ep).unwrap();
+    let theirs = temp("link-theirs");
+    std::fs::create_dir_all(theirs.join("mods")).unwrap();
+    std::fs::write(theirs.join("options.txt"), "fov:1").unwrap();
+    std::fs::write(theirs.join("instance.json"), "{}").unwrap();
+    std::fs::write(theirs.join("_IAS_ACCOUNTS_DO_NOT_SEND_TO_ANYONE"), "secret").unwrap();
+    let mut found = crate::import::Found {
+        source: "ATLauncher",
+        name: "Their pack".into(),
+        mc: "1.0".into(),
+        game: theirs.clone(),
+        ..Default::default()
+    };
+
+    struct Quiet;
+    impl crate::task::Reporter for Quiet {
+        fn stage(&self, _: &str) {}
+        fn frac(&self, _: f64) {}
+        fn log(&self, _: String) {}
+    }
+    let cancel = Cancel::default();
+    let mut i = l.link(&cancel, &found, false).unwrap();
+    assert_eq!(l.store.game_dir(&i.id), std::path::absolute(&theirs).unwrap());
+    assert_eq!(l.link(&cancel, &found, false).unwrap().id, i.id, "linking twice adds nothing");
+
+    found.mc = "1.1".into();
+    l.follow(&cancel, &mut i, std::slice::from_ref(&found), &Quiet).unwrap();
+    assert_eq!(l.store.get(&i.id).unwrap().mc_version, "1.1");
+
+    let copy = l.store.duplicate(&i.id, "Mine").unwrap();
+    assert!(!copy.linked() && l.store.game_dir(&copy.id).join("options.txt").is_file());
+    assert!(!l.store.game_dir(&copy.id).join("_IAS_ACCOUNTS_DO_NOT_SEND_TO_ANYONE").exists());
+
+    l.delete(&i.id).unwrap();
+    assert!(theirs.join("options.txt").is_file() && theirs.join("instance.json").is_file());
+    assert!(!theirs.join("jarmods").exists());
+}
+
 /// A whole prepare against a local server: manifest, jar, libraries, assets
 /// and the resulting command line.
 #[test]

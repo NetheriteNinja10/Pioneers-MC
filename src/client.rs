@@ -6,11 +6,13 @@ use crate::dl::{self, Item};
 use crate::task::Reporter;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 
 pub struct Component {
-    #[allow(dead_code)]
     pub id: &'static str,
     pub file: &'static str,
     pub url: &'static str,
@@ -26,7 +28,11 @@ pub struct Target {
 
 include!("client_pins.rs");
 
-const STATE_FILE: &str = ".pioneers-client.json";
+/// Lists what the client put into a mods folder.
+pub const STATE_FILE: &str = ".pioneers-client.json";
+/// The same in another launcher's folder, so that nothing there that came from
+/// somewhere else is ever taken for ours.
+pub const LINKED_STATE_FILE: &str = ".pioneers-linked-client.json";
 
 #[derive(Serialize, Deserialize, Default)]
 struct State {
@@ -38,9 +44,9 @@ fn plain_name(f: &str) -> bool {
 }
 
 /// Removes only the mods the client installed.
-pub fn remove(game: &Path) -> Result<()> {
+pub fn remove(game: &Path, state_file: &str) -> Result<()> {
     let mods = game.join("mods");
-    let state = mods.join(STATE_FILE);
+    let state = mods.join(state_file);
     let Ok(s) = read_json::<State>(&state) else { return Ok(()) };
     for f in s.files.iter().filter(|f| plain_name(f)) {
         let _ = fs::remove_file(mods.join(f));
@@ -51,21 +57,142 @@ pub fn remove(game: &Path) -> Result<()> {
     }
 }
 
-pub fn install(http: &dl::Client, cancel: &Cancel, game: &Path, mc: &str, loader: &str, rep: &dyn Reporter) -> Result<()> {
-    install_from(TARGETS, http, cancel, game, mc, loader, rep)
+/// The jars the client has in `game`.
+pub fn installed(game: &Path, state_file: &str) -> Vec<PathBuf> {
+    let mods = game.join("mods");
+    let state = read_json::<State>(&mods.join(state_file)).unwrap_or_default();
+    state.files.iter().filter(|f| plain_name(f)).map(|f| mods.join(f)).filter(|p| p.is_file()).collect()
+}
+
+/// The ids and versions of the mods a jar says it holds.
+fn mods_in(jar: &Path) -> Vec<(String, String)> {
+    let Ok(Ok(mut zip)) = fs::File::open(jar).map(zip::ZipArchive::new) else { return Vec::new() };
+    let mut read = |name: &str| {
+        let mut text = String::new();
+        zip.by_name(name).ok()?.take(1 << 20).read_to_string(&mut text).ok()?;
+        Some(text)
+    };
+    // Some mods put real line breaks inside strings, which JSON does not allow.
+    let json = |text: String| serde_json::from_str::<Value>(&text.replace(|c: char| c.is_control(), " ")).unwrap_or_default();
+    let named = |v: &Value| Some((v["id"].as_str()?.to_string(), v["version"].as_str().unwrap_or("").to_string()));
+    if let Some(text) = read("fabric.mod.json") {
+        return named(&json(text)).into_iter().collect();
+    }
+    if let Some(text) = read("quilt.mod.json") {
+        return named(&json(text)["quilt_loader"]).into_iter().collect();
+    }
+    let Some(toml) = read("META-INF/neoforge.mods.toml").or_else(|| read("META-INF/mods.toml")) else { return Vec::new() };
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut inside = false;
+    for line in toml.lines().map(str::trim) {
+        if line.starts_with('[') {
+            inside = line.starts_with("[[mods]]");
+            if inside {
+                out.push(Default::default());
+            }
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=').filter(|_| inside) else { continue };
+        let value = value.trim().split(['"', '\'']).nth(1).unwrap_or("").to_string();
+        match (key.trim(), out.last_mut()) {
+            ("modId", Some(m)) => m.0 = value,
+            ("version", Some(m)) => m.1 = value,
+            _ => {}
+        }
+    }
+    out.retain(|m| !m.0.is_empty());
+    out
+}
+
+/// The mods an instance brings itself, apart from the files named.
+fn own_mods(game: &Path, ours: &[String]) -> HashMap<String, String> {
+    fs::read_dir(game.join("mods"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            name.to_ascii_lowercase().ends_with(".jar") && !ours.contains(&name)
+        })
+        .flat_map(|e| mods_in(&e.path()))
+        .collect()
+}
+
+/// The id a component's jar declares, where it is not the component's name.
+fn mod_id(component: &str) -> &str {
+    match component {
+        "ferrite-core" => "ferritecore",
+        "pioneers-renderer" => "pioneers_renderer",
+        "pioneers-utility" => "pioneers_utility",
+        "account-switcher" => "ias",
+        "c2me-fabric" | "c2me-neoforge" => "c2me",
+        other => other,
+    }
+}
+
+/// "0.8.13" of "sodium-fabric-0.8.13+mc1.21.1.jar" or "0.8.13+mc1.21.1".
+fn release(name: &str) -> &str {
+    let from = name.split('-').find(|part| part.starts_with(|c: char| c.is_ascii_digit())).unwrap_or(name);
+    from.split('+').next().unwrap_or(from)
+}
+
+/// Why a component stays out of an instance that has `own`, if it does.
+fn clash(c: &Component, all: &[Component], own: &HashMap<String, String>) -> Option<String> {
+    let id = mod_id(c.id);
+    if own.contains_key(id) {
+        return Some(format!("the instance has its own {id}"));
+    }
+    let replacements: &[&str] = match id {
+        "sodium" => &["embeddium", "rubidium", "optifine", "optifabric"],
+        "lithium" => &["canary", "radium"],
+        "pioneers_renderer" => &["embeddium", "rubidium", "optifine", "optifabric", "iris", "oculus", "nvidium"],
+        _ => &[],
+    };
+    if let Some(other) = replacements.iter().find(|r| own.contains_key(**r)) {
+        return Some(format!("it does not go with {other}"));
+    }
+    // Our renderer reaches into Sodium, so it needs the Sodium it was made for.
+    let ours = all.iter().find(|c| c.id == "sodium").map(|c| release(c.file));
+    match (id, own.get("sodium"), ours) {
+        ("pioneers_renderer", Some(theirs), Some(ours)) if release(theirs) != ours => {
+            Some(format!("it needs Sodium {ours} and the instance has {theirs}"))
+        }
+        _ => None,
+    }
+}
+
+/// The account switcher saves its sign-ins in the game folder, and another
+/// launcher's export or share of that folder would take them along.
+fn unwelcome(c: &Component, place: &Place) -> Option<String> {
+    (place.shared && c.id == "account-switcher").then(|| "it would save sign-ins in the other launcher's folder".into())
+}
+
+/// Where the client goes and whose mods it has to get along with.
+pub struct Place<'a> {
+    /// The folder whose `mods` the client is written to.
+    pub into: &'a Path,
+    /// The game folder; its own mods are not doubled.
+    pub game: &'a Path,
+    pub state_file: &'a str,
+    /// The game folder is another launcher's.
+    pub shared: bool,
+}
+
+pub fn install(http: &dl::Client, cancel: &Cancel, place: &Place, mc: &str, loader: &str, rep: &dyn Reporter) -> Result<()> {
+    install_from(TARGETS, http, cancel, place, mc, loader, rep)
 }
 
 fn install_from(
     targets: &[Target],
     http: &dl::Client,
     cancel: &Cancel,
-    game: &Path,
+    place: &Place,
     mc: &str,
     loader: &str,
     rep: &dyn Reporter,
 ) -> Result<()> {
     let Some(t) = targets.iter().find(|t| t.mc == mc && t.loader == loader && !t.components.is_empty()) else {
-        remove(game)?;
+        remove(place.into, place.state_file)?;
         if targets.iter().any(|t| t.mc == mc) {
             let name = crate::loader::display(loader);
             rep.log(format!("Pioneers client: no build for Minecraft {mc} with {name} yet"));
@@ -74,21 +201,34 @@ fn install_from(
         }
         return Ok(());
     };
-    let mods = game.join("mods");
+    let mods = place.into.join("mods");
     fs::create_dir_all(&mods)?;
+    let old = read_json::<State>(&mods.join(place.state_file)).unwrap_or_default();
+    // In a folder of its own the client's files are not among the instance's.
+    let ours = if place.into == place.game { &old.files[..] } else { &[] };
+    let own = own_mods(place.game, ours);
+    let wanted: Vec<&Component> = t
+        .components
+        .iter()
+        .filter(|c| match clash(c, t.components, &own).or_else(|| unwelcome(c, place)) {
+            None => true,
+            Some(why) => {
+                rep.log(format!("Pioneers client: left out {}: {why}", c.id));
+                false
+            }
+        })
+        .collect();
     let items: Vec<Item> =
-        t.components.iter().map(|c| Item { url: c.url.into(), path: mods.join(c.file), sha1: c.sha1.into(), size: c.size }).collect();
+        wanted.iter().map(|c| Item { url: c.url.into(), path: mods.join(c.file), sha1: c.sha1.into(), size: c.size }).collect();
     http.fetch(cancel, &items, &|p| rep.frac(p.files as f64 / p.total_files.max(1) as f64)).context("pioneers client")?;
 
     // Drop jars an earlier client version installed that are no longer wanted.
-    let mut want: Vec<String> = t.components.iter().map(|c| c.file.to_string()).collect();
-    if let Ok(old) = read_json::<State>(&mods.join(STATE_FILE)) {
-        for f in old.files.iter().filter(|f| plain_name(f) && !want.contains(f)) {
-            let _ = fs::remove_file(mods.join(f));
-        }
+    let mut want: Vec<String> = wanted.iter().map(|c| c.file.to_string()).collect();
+    for f in old.files.iter().filter(|f| plain_name(f) && !want.contains(f)) {
+        let _ = fs::remove_file(mods.join(f));
     }
     want.sort();
-    write_json(&mods.join(STATE_FILE), &State { files: want })
+    write_json(&mods.join(place.state_file), &State { files: want })
 }
 
 #[cfg(test)]
@@ -116,12 +256,60 @@ mod tests {
         let (http, c, game) = (dl::Client::new(), Cancel::default(), temp("client"));
         fs::create_dir_all(game.join("mods")).unwrap();
         fs::write(game.join("mods/mine.jar"), "keep").unwrap();
-        install_from(&[Target { mc: "9", loader: "fabric", components: v1 }], &http, &c, &game, "9", "fabric", &Quiet).unwrap();
+        let place = Place { into: &game, game: &game, state_file: STATE_FILE, shared: false };
+        install_from(&[Target { mc: "9", loader: "fabric", components: v1 }], &http, &c, &place, "9", "fabric", &Quiet).unwrap();
         assert!(game.join("mods/b.jar").is_file());
-        install_from(&[Target { mc: "9", loader: "fabric", components: v2 }], &http, &c, &game, "9", "fabric", &Quiet).unwrap();
+        install_from(&[Target { mc: "9", loader: "fabric", components: v2 }], &http, &c, &place, "9", "fabric", &Quiet).unwrap();
         assert!(!game.join("mods/b.jar").exists() && game.join("mods/a.jar").is_file());
-        remove(&game).unwrap();
+        remove(&game, STATE_FILE).unwrap();
         assert!(!game.join("mods/a.jar").exists() && game.join("mods/mine.jar").is_file());
+    }
+
+    fn jar(path: &Path, entry: &str, content: &str) {
+        let mut zip = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        zip.start_file(entry, zip::write::SimpleFileOptions::default()).unwrap();
+        std::io::Write::write_all(&mut zip, content.as_bytes()).unwrap();
+        zip.finish().unwrap();
+    }
+
+    #[test]
+    fn leaves_out_what_the_instance_already_has() {
+        let srv = serve(|p| (200, p.as_bytes().to_vec()));
+        let comp = |id: &'static str, name: &str| Component { id, file: leak(name.into()), url: leak(format!("{}/{name}", srv.url)), sha1: "", size: 0 };
+        let parts: &'static [Component] = Box::leak(
+            vec![
+                comp("sodium", "sodium-fabric-0.8.13+mc9.jar"),
+                comp("pioneers-renderer", "renderer.jar"),
+                comp("ferrite-core", "ferrite.jar"),
+                comp("pioneers-utility", "utility.jar"),
+                comp("account-switcher", "switcher.jar"),
+            ]
+            .into_boxed_slice(),
+        );
+        let targets = [Target { mc: "9", loader: "fabric", components: parts }];
+        let (http, c, game, apart) = (dl::Client::new(), Cancel::default(), temp("clash"), temp("clash-client"));
+        fs::create_dir_all(game.join("mods")).unwrap();
+        jar(&game.join("mods/theirs-sodium.jar"), "fabric.mod.json", "{\"id\":\"sodium\",\"version\":\"0.6.0+mc9\",\n\"description\":\"two\nlines\"}");
+        jar(&game.join("mods/theirs-ferrite.jar"), "META-INF/neoforge.mods.toml", "[[mods]]\nmodId = \"ferritecore\"\nversion=\"7\"\n");
+        let place = Place { into: &apart, game: &game, state_file: STATE_FILE, shared: true };
+        install_from(&targets, &http, &c, &place, "9", "fabric", &Quiet).unwrap();
+        // their Sodium is another one: ours and the renderer made for it stay out
+        let got: Vec<_> = installed(&apart, STATE_FILE).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        assert_eq!(got, ["utility.jar"]);
+        assert_eq!(fs::read_dir(game.join("mods")).unwrap().count(), 2, "the instance's folder is not touched");
+
+        // the very Sodium the renderer was made for is fine to build on
+        jar(&game.join("mods/theirs-sodium.jar"), "fabric.mod.json", "{\"id\":\"sodium\",\"version\":\"0.8.13+mc9\"}");
+        install_from(&targets, &http, &c, &place, "9", "fabric", &Quiet).unwrap();
+        assert!(apart.join("mods/renderer.jar").is_file() && !apart.join("mods/sodium-fabric-0.8.13+mc9.jar").exists());
+    }
+
+    #[test]
+    fn component_names_map_to_mod_ids() {
+        assert_eq!(release("sodium-fabric-0.8.13+mc1.21.1.jar"), "0.8.13");
+        assert_eq!(release("0.8.13+mc1.21.1"), "0.8.13");
+        assert_eq!(mod_id("account-switcher"), "ias");
+        assert_eq!(mod_id("c2me-neoforge"), "c2me");
     }
 
     #[test]

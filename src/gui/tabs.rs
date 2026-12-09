@@ -140,6 +140,9 @@ impl Header {
                 if i.use_client() {
                     meta.push_str(" · Pioneers client");
                 }
+                if i.linked() {
+                    meta = format!("{meta} · in {}'s folder", i.source);
+                }
                 (i.name.clone(), meta)
             }
             None => ("Welcome".to_string(), "Create an instance or import a modpack".to_string()),
@@ -839,8 +842,13 @@ impl InstanceTab {
             let Some(i) = Self::idle(&u) else {
                 return;
             };
-            let question = format!("Delete \"{}\" and ALL its worlds, mods and settings?\nThis cannot be undone.", i.name);
-            if !dialogs::confirm(&question, "Delete") {
+            // A linked instance's files belong to the other launcher and stay.
+            let (question, action) = if i.linked() {
+                (format!("Remove \"{}\" from Pioneers?\nIts worlds and mods stay in {}.", i.name, i.source), "Remove")
+            } else {
+                (format!("Delete \"{}\" and ALL its worlds, mods and settings?\nThis cannot be undone.", i.name), "Delete")
+            };
+            if !dialogs::confirm(&question, action) {
                 return;
             }
             let (l, u) = (u.l.clone(), u.clone());

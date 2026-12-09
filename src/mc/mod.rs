@@ -11,7 +11,7 @@ mod tests;
 pub use rules::Env;
 
 /// Versions offered by default; others are untested.
-pub const SUPPORTED: [&str; 6] = ["26.3", "1.21.11", "1.21.1", "1.12.2", "1.8.9", "b1.7.3"];
+pub const SUPPORTED: [&str; 7] = ["26.4", "26.3", "1.21.11", "1.21.1", "1.12.2", "1.8.9", "b1.7.3"];
 
 pub fn valid_username(n: &str) -> bool {
     (1..=16).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')

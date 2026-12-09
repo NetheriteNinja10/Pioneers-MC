@@ -143,6 +143,22 @@ fn install(l: &Launcher, i: &Instance, dir: &Path) -> Result<()> {
         }
     }
 
+    // Client mods kept beside a linked instance are named in a version of its
+    // own: the profile's arguments are split at spaces, a version's are not.
+    let mut version_id = None;
+    if let Some(arg) = l.add_mods_arg(i) {
+        let base = if i.version_id.is_empty() { &i.mc_version } else { &i.version_id };
+        let mut v: Value = read_json(&l.dirs.versions.join(safe_rel(base)?).join(format!("{base}.json")))?;
+        let id = key(&i.id);
+        v["id"] = json!(id);
+        if !v["arguments"]["jvm"].is_array() {
+            v["arguments"]["jvm"] = json!([]);
+        }
+        v["arguments"]["jvm"].as_array_mut().context("bad version file")?.push(json!(arg));
+        write_json(&dir.join("versions").join(&id).join(format!("{id}.json")), &v)?;
+        version_id = Some(id);
+    }
+
     for file in lists {
         let mut all: Value = read_json(&file).with_context(|| format!("reading {}", file.display()))?;
         if !all.is_object() {
@@ -152,7 +168,10 @@ fn install(l: &Launcher, i: &Instance, dir: &Path) -> Result<()> {
             all["profiles"] = json!({});
         }
         let k = key(&i.id);
-        let made = profile(l, i, all["profiles"].get(&k));
+        let mut made = profile(l, i, all["profiles"].get(&k));
+        if let Some(id) = &version_id {
+            made["lastVersionId"] = json!(id);
+        }
         all["profiles"][k] = made;
         write_json(&file, &all)?;
     }
@@ -194,6 +213,7 @@ pub(super) fn hand_over(l: &Launcher, i: &Instance, rep: &dyn Reporter) -> Resul
 
 /// Takes a deleted instance's profile out again.
 fn forget_in(dir: &Path, id: &str) -> Result<()> {
+    let _ = fs::remove_dir_all(dir.join("versions").join(key(id)));
     for file in profile_files(dir) {
         let mut all: Value = read_json(&file)?;
         if all["profiles"].as_object_mut().and_then(|p| p.remove(&key(id))).is_some() {

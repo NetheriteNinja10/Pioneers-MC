@@ -251,6 +251,9 @@ impl Ui {
                 if !i.loader.is_empty() {
                     sub = format!("{sub} · {}", loader::display(&i.loader));
                 }
+                if i.linked() {
+                    sub = format!("{sub} · {}", i.source);
+                }
                 if s.busy.contains(&i.id) {
                     sub.push_str(" · busy");
                 }
