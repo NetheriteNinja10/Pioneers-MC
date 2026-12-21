@@ -1,8 +1,7 @@
 Pioneers MC, a lightweight Minecraft launcher (one ~6 MB file, no runtime needed).
 
-## New in 0.13.0
-- **Fewer stutters while exploring**: with Minecraft on Java 21 or newer, at least 4 GB given to the game and 8 processor threads, the game now uses Java's ZGC garbage collector. Put another one in the instance's Java arguments (for example `-XX:+UseG1GC`) to have that instead.
-- **Pixelated lighting** (renderer 0.11.0, Minecraft 1.21.11): block light and moving light step in pixels like the shadows. The renderer also creates less memory garbage.
+## New in 0.13.1
+- **Launching no longer fails with "Access is denied"** when an earlier game is still running or stuck while closing and holds its library files.
 
 ## Download
 Pick the file for your system:

@@ -109,9 +109,9 @@ impl AssetIndex {
 
 /// Recreates `dir` and unpacks every native jar into it.
 pub fn extract_natives(jars: &[NativeJar], dir: &Path) -> Result<()> {
-    if dir.exists() {
-        fs::remove_dir_all(dir)?;
-    }
+    // A game still running, or one stuck while closing, keeps its libraries open and Windows will not delete
+    // them. That must not stop the next launch: what can go goes, and an open file of the right size stays.
+    let _ = fs::remove_dir_all(dir);
     fs::create_dir_all(dir)?;
     for j in jars {
         let mut zip = zip::ZipArchive::new(fs::File::open(&j.path)?).with_context(|| format!("natives {}", j.path.display()))?;
@@ -125,8 +125,32 @@ pub fn extract_natives(jars: &[NativeJar], dir: &Path) -> Result<()> {
             if let Some(d) = out.parent() {
                 fs::create_dir_all(d)?;
             }
-            std::io::copy(&mut e, &mut fs::File::create(out)?)?;
+            match fs::File::create(&out) {
+                Ok(mut f) => {
+                    std::io::copy(&mut e, &mut f)?;
+                }
+                Err(err) => {
+                    if !fs::metadata(&out).is_ok_and(|m| m.len() == e.size()) {
+                        return Err(err).with_context(|| format!("cannot write {}; is the game still running?", out.display()));
+                    }
+                }
+            }
         }
     }
     Ok(())
+}
+
+#[cfg(all(test, windows))]
+mod locked_natives {
+    #[test]
+    fn a_library_held_open_does_not_stop_the_next_launch() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = std::env::temp_dir().join(format!("pioneers-natives-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("held.dll"), b"x").unwrap();
+        let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(dir.join("held.dll")).unwrap();
+        super::extract_natives(&[], &dir).unwrap();
+        drop(held);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
