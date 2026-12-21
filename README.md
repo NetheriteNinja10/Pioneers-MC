@@ -247,6 +247,9 @@ eula/EULA.txt        EULA text, built into the binary
 - Forge/NeoForge: the official installer runs headlessly. Pre-2017 Forge
   installers (1.8.9) have no command-line mode, so their install profile is
   applied directly.
+- Smoother play: with Minecraft on Java 21 or newer, at least 4 GB given to the game and 8 processor threads, the
+  game gets Java's ZGC collector, which tidies memory without pausing the game. Put another one in the instance's Java
+  arguments (for example `-XX:+UseG1GC`) to have that instead; a Java of your own choosing gets no extra flags.
 - Low memory: no async runtime and no local web server, downloads stream to disk, the console keeps 3000 lines,
   and only one window-sized picture of the background is held (GIF frames are decoded from disk as they play).
 

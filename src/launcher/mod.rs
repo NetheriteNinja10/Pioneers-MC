@@ -72,6 +72,22 @@ pub fn split_args(s: &str) -> Vec<String> {
     out
 }
 
+/// Garbage collector flags for the game. ZGC tidies memory while the game keeps running, where the default stops it
+/// for up to tens of milliseconds at a time. It needs spare memory and spare cores, so smaller setups keep the default,
+/// and so does anyone who has picked a collector in their own Java arguments.
+fn gc_args(java_major: u32, memory_mb: u32, threads: usize, chosen: &[String]) -> Vec<String> {
+    let picked = chosen.iter().any(|a| a.starts_with("-XX:+Use") && a.ends_with("GC"));
+    if picked || java_major < 21 || memory_mb < 4096 || threads < 8 {
+        return Vec::new();
+    }
+    let mut args = vec!["-XX:+UseZGC".to_string()];
+    // the generational form is asked for up to Java 23; later ones have no other
+    if java_major < 24 {
+        args.push("-XX:+ZGenerational".into());
+    }
+    args
+}
+
 impl Launcher {
     pub fn new(dirs: Dirs, ep: Endpoints) -> Result<Arc<Launcher>> {
         dirs.ensure()?;
@@ -362,7 +378,13 @@ impl Launcher {
         ]);
 
         let mut args = vec![format!("-Xmx{}M", i.memory_mb)];
-        args.extend(split_args(&i.jvm_args));
+        let chosen = split_args(&i.jvm_args);
+        // only for the Java the launcher fetched itself: another one might not know these flags and not start
+        if i.java_path.is_empty() && self.config().java_path.is_empty() {
+            let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+            args.extend(gc_args(v.java_major(), i.memory_mb, threads, &chosen));
+        }
+        args.extend(chosen);
         args.extend(self.add_mods_arg(i));
         if i.mc_version.starts_with(['a', 'b']) {
             args.push("-Djava.util.Arrays.useLegacyMergeSort=true".into());

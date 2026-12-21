@@ -227,3 +227,14 @@ fn a_github_pack_installs_patches_and_survives_failures() {
     l.update_pack(&c, &mut i, &Quiet).unwrap();
     assert_eq!(i.pack_tag, "v2");
 }
+
+#[test]
+fn zgc_is_used_only_where_it_fits_and_never_over_a_chosen_collector() {
+    let none: [String; 0] = [];
+    assert_eq!(gc_args(21, 6000, 16, &none), ["-XX:+UseZGC", "-XX:+ZGenerational"]);
+    assert_eq!(gc_args(25, 4096, 8, &none), ["-XX:+UseZGC"]);
+    assert!(gc_args(17, 6000, 16, &none).is_empty());
+    assert!(gc_args(21, 2048, 16, &none).is_empty());
+    assert!(gc_args(21, 6000, 4, &none).is_empty());
+    assert!(gc_args(21, 6000, 16, &["-XX:+UseG1GC".to_string()]).is_empty());
+}
