@@ -3,6 +3,7 @@
 
 use crate::core::{read_json, write_json, Cancel};
 use crate::dl::{self, Item};
+use crate::instance::Instance;
 use crate::task::Reporter;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -248,6 +249,7 @@ fn mod_id(component: &str) -> &str {
         "ferrite-core" => "ferritecore",
         "pioneers-renderer" => "pioneers_renderer",
         "pioneers-utility" => "pioneers_utility",
+        "pioneers-beta" => "pioneers_beta",
         "account-switcher" => "ias",
         "c2me-fabric" | "c2me-neoforge" => "c2me",
         other => other,
@@ -352,6 +354,25 @@ pub fn data_version(jar: &Path) -> Option<u32> {
     serde_json::from_str::<Value>(&text).ok()?["world_version"].as_u64()?.try_into().ok()
 }
 
+/// The loader a list names a build by. The beta 1.7.3 build is listed under Babric's own name: launchers
+/// from before it would take a "fabric" one and start it on the Java 8 the game asks for.
+fn listed_loader<'a>(mc: &str, loader: &'a str) -> &'a str {
+    if mc == "b1.7.3" && loader == "fabric" {
+        "babric"
+    } else {
+        loader
+    }
+}
+
+/// The Java an instance runs on: what its version asks for, or what the client's mods need.
+pub fn java_needed(i: &Instance, version: u32) -> u32 {
+    if i.use_client() && i.mc_version == "b1.7.3" && i.loader == "fabric" {
+        version.max(21)
+    } else {
+        version
+    }
+}
+
 pub fn install(
     http: &dl::Client,
     cache: &Path,
@@ -373,7 +394,8 @@ fn install_from(
     loader: &str,
     rep: &dyn Reporter,
 ) -> Result<()> {
-    let Some(t) = targets.iter().find(|t| t.mc == mc && t.loader == loader && !t.components.is_empty()) else {
+    let listed = listed_loader(mc, loader);
+    let Some(t) = targets.iter().find(|t| t.mc == mc && t.loader == listed && !t.components.is_empty()) else {
         remove(place.into, place.state_file)?;
         if targets.iter().any(|t| t.mc == mc) {
             let name = crate::loader::display(loader);
@@ -612,6 +634,16 @@ mod tests {
         assert_eq!(release("0.8.13+mc1.21.1"), "0.8.13");
         assert_eq!(mod_id("account-switcher"), "ias");
         assert_eq!(mod_id("c2me-neoforge"), "c2me");
+    }
+
+    #[test]
+    fn the_beta_build_is_listed_under_babric_and_needs_a_newer_java() {
+        assert_eq!(listed_loader("b1.7.3", "fabric"), "babric");
+        assert_eq!(listed_loader("1.21.1", "fabric"), "fabric");
+        let mut i = Instance { mc_version: "b1.7.3".into(), loader: "fabric".into(), client: Some(true), ..Default::default() };
+        assert_eq!(java_needed(&i, 8), 21);
+        i.client = Some(false);
+        assert_eq!(java_needed(&i, 8), 8);
     }
 
     #[test]

@@ -45,11 +45,45 @@ fn key(id: &str) -> String {
 pub(super) fn unsupported(game: &Path, i: &Instance) -> Option<&'static str> {
     if fs::read_dir(game.join("jarmods")).is_ok_and(|mut d| d.next().is_some()) {
         Some("it uses jarmods")
-    } else if !i.loader.is_empty() && i.mc_version.starts_with(['a', 'b']) {
+    } else if !i.loader.is_empty() && i.mc_version.starts_with(['a', 'b']) && !is_babric(i) {
         Some("mod loaders for beta versions need Pioneers")
     } else {
         None
     }
+}
+
+/// Fabric on beta 1.7.3, which is Babric.
+fn is_babric(i: &Instance) -> bool {
+    i.mc_version == "b1.7.3" && i.loader == "fabric"
+}
+
+/// A version Mojang's launcher can run Babric from. It cannot be left to join the loader's profile to the
+/// game's: the game's old libraries would stay on the class path beside the ones Babric brings.
+fn babric_version(l: &Launcher, i: &Instance) -> Result<Value> {
+    let read = |id: &str| -> Result<Value> {
+        read_json(&l.dirs.versions.join(safe_rel(id)?).join(format!("{id}.json"))).with_context(|| format!("version {id}"))
+    };
+    let (loader, game) = (read(&i.version_id)?, read(&i.mc_version)?);
+    let mut v = game.clone();
+    for field in ["mainClass", "arguments", "releaseTime", "time"] {
+        v[field] = loader[field].clone();
+    }
+    v.as_object_mut().context("bad version file")?.remove("minecraftArguments");
+    // "group:artifact" of a library's "group:artifact:version"
+    let artifact = |lib: &Value| lib["name"].as_str().unwrap_or("").splitn(3, ':').take(2).collect::<Vec<_>>().join(":");
+    let mut libraries = loader["libraries"].as_array().context("bad version file")?.clone();
+    let mut taken: Vec<String> = libraries.iter().map(&artifact).collect();
+    if taken.iter().any(|a| a == "org.ow2.asm:asm") {
+        taken.push("org.ow2.asm:asm-all".into());
+    }
+    taken.push("net.minecraft:launchwrapper".into());
+    libraries.extend(game["libraries"].as_array().into_iter().flatten().filter(|lib| !taken.contains(&artifact(lib))).cloned());
+    v["libraries"] = json!(libraries);
+    let java = crate::client::java_needed(i, 8);
+    if java > 8 {
+        v["javaVersion"] = json!({ "component": "java-runtime-delta", "majorVersion": java });
+    }
+    Ok(v)
 }
 
 /// Copies a file that is not there yet. Nothing of the other launcher's is replaced.
@@ -115,7 +149,8 @@ fn install(l: &Launcher, i: &Instance, dir: &Path) -> Result<()> {
     // The loader's own version files; the launcher downloads Minecraft itself.
     let mut id = if i.version_id.is_empty() { i.mc_version.clone() } else { i.version_id.clone() };
     for _ in 0..8 {
-        if id == i.mc_version {
+        // Babric gets one version of its own instead, below.
+        if id == i.mc_version || is_babric(i) {
             break;
         }
         let rel = safe_rel(&id)?.join(format!("{id}.json"));
@@ -146,15 +181,22 @@ fn install(l: &Launcher, i: &Instance, dir: &Path) -> Result<()> {
     // Client mods kept beside a linked instance are named in a version of its
     // own: the profile's arguments are split at spaces, a version's are not.
     let mut version_id = None;
-    if let Some(arg) = l.add_mods_arg(i) {
+    let arg = l.add_mods_arg(i);
+    if arg.is_some() || is_babric(i) {
         let base = if i.version_id.is_empty() { &i.mc_version } else { &i.version_id };
-        let mut v: Value = read_json(&l.dirs.versions.join(safe_rel(base)?).join(format!("{base}.json")))?;
+        let mut v: Value = if is_babric(i) {
+            babric_version(l, i)?
+        } else {
+            read_json(&l.dirs.versions.join(safe_rel(base)?).join(format!("{base}.json")))?
+        };
         let id = key(&i.id);
         v["id"] = json!(id);
-        if !v["arguments"]["jvm"].is_array() {
-            v["arguments"]["jvm"] = json!([]);
+        if let Some(arg) = arg {
+            if !v["arguments"]["jvm"].is_array() {
+                v["arguments"]["jvm"] = json!([]);
+            }
+            v["arguments"]["jvm"].as_array_mut().context("bad version file")?.push(json!(arg));
         }
-        v["arguments"]["jvm"].as_array_mut().context("bad version file")?.push(json!(arg));
         write_json(&dir.join("versions").join(&id).join(format!("{id}.json")), &v)?;
         version_id = Some(id);
     }
@@ -232,6 +274,45 @@ pub(super) fn forget(id: &str) {
 mod tests {
     use super::*;
     use crate::testutil::temp;
+
+    #[test]
+    fn gives_babric_on_beta_one_version_with_everything() {
+        let root = temp("official-babric");
+        let l = Launcher::new(crate::core::Dirs::new(root.join("home")), Default::default()).unwrap();
+        let version = |id: &str, body: Value| {
+            let dir = l.dirs.versions.join(id);
+            fs::create_dir_all(&dir).unwrap();
+            write_json(&dir.join(format!("{id}.json")), &body).unwrap();
+        };
+        version("b1.7.3", json!({
+            "id": "b1.7.3", "type": "old_beta", "assets": "pre-1.6", "minecraftArguments": "${auth_player_name}",
+            "javaVersion": { "component": "jre-legacy", "majorVersion": 8 },
+            "mainClass": "net.minecraft.launchwrapper.Launch",
+            "libraries": [{ "name": "net.minecraft:launchwrapper:1.5" }, { "name": "org.ow2.asm:asm-all:4.1" },
+                { "name": "org.lwjgl.lwjgl:lwjgl:2.9.0" }, { "name": "net.java.jinput:jinput:2.0.5" }]
+        }));
+        version("fabric-b", json!({
+            "id": "fabric-b", "inheritsFrom": "b1.7.3", "mainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient",
+            "arguments": { "game": ["${auth_player_name}", "${auth_session}"], "jvm": ["-cp", "${classpath}"] },
+            "libraries": [{ "name": "org.ow2.asm:asm:9.10" }, { "name": "org.lwjgl.lwjgl:lwjgl:2.9.4-babric.1" }]
+        }));
+        let mut i: Instance = serde_json::from_value(json!({
+            "id": "beta", "name": "Beta", "mcVersion": "b1.7.3", "loader": "fabric", "versionId": "fabric-b",
+            "memoryMB": 2000, "client": true
+        }))
+        .unwrap();
+        assert!(unsupported(&root, &i).is_none());
+
+        let v = babric_version(&l, &i).unwrap();
+        let names: Vec<&str> = v["libraries"].as_array().unwrap().iter().map(|l| l["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["org.ow2.asm:asm:9.10", "org.lwjgl.lwjgl:lwjgl:2.9.4-babric.1", "net.java.jinput:jinput:2.0.5"]);
+        assert_eq!(v["javaVersion"]["majorVersion"], 21);
+        assert_eq!((v["assets"].as_str(), v["arguments"]["game"][1].as_str()), (Some("pre-1.6"), Some("${auth_session}")));
+        assert!(v.get("minecraftArguments").is_none() && v.get("inheritsFrom").is_none());
+
+        i.client = Some(false);
+        assert_eq!(babric_version(&l, &i).unwrap()["javaVersion"]["majorVersion"], 8);
+    }
 
     #[test]
     fn adds_a_profile_and_loader_files_without_replacing_anything() {

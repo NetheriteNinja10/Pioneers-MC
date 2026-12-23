@@ -56,6 +56,13 @@ Both also get the Pioneers renderer. Every one of these builds also gets AppleSk
 your Microsoft account from the game menu). It keeps sign-ins in the instance's game folder; Pioneers never copies
 them into presets or imports.
 
+**Figura** (player avatars) comes with the client on Fabric and NeoForge 1.21.1 and Forge 1.20.1 (official builds) and on
+Fabric 1.21.11, as an [unofficial build](https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/tag/figura-0.1.6-mc1.21.11)
+of Figura's own 1.21.11 branch. Figura is licensed for noncommercial use only.
+
+**Beta 1.7.3** (Fabric) gets a one-off backport in a single mod, run on Java 21: the client features, the renderer and
+local Figura-style avatars (`figura/avatars` in the game folder). It does not follow releases of the other versions.
+
 **Always current.** On every launch the launcher reads the client list that the mods repository publishes
 (`client-pins.json`, updated automatically when a utility or renderer release is published) and installs what it says, so a
 new client version reaches you on your next launch without a new launcher. Only components from `github.com` and
@@ -67,7 +74,7 @@ used, and the last good list is kept for offline starts.
 Settings > **Play through the Minecraft Launcher** makes **Play** install the instance, add a profile for it to the
 official launcher and open that launcher, where you choose the profile and press Play. It signs you in; Pioneers
 never opens its account files. The game then runs outside Pioneers, so its log is not shown here. Instances with
-jarmods, and mod loaders for beta versions, are still started by Pioneers (offline).
+jarmods are still started by Pioneers (offline). Fabric on b1.7.3 works there too.
 Other versions and loaders accept the option but install nothing yet. Turning it off removes only the mods the client
 installed.
 

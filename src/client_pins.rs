@@ -11,9 +11,10 @@ pub const TARGETS: &[Target] = &[
         Component { id: "modernfix", file: "modernfix-fabric-5.25.1+mc1.21.1.jar", url: "https://cdn.modrinth.com/data/nmDcB62a/versions/NnNX8LBn/modernfix-fabric-5.25.1%2Bmc1.21.1.jar", sha1: "4ab39e9c736e7204146792c545ec5b29fc0a3872", size: 471258 },
         Component { id: "noisium", file: "noisium-fabric-2.3.0+mc1.21-1.21.1.jar", url: "https://cdn.modrinth.com/data/KuNKN7d2/versions/4sGQgiu2/noisium-fabric-2.3.0%2Bmc1.21-1.21.1.jar", sha1: "642a672cfc60ff1e1262a39d7e160b1381c5120c", size: 216183 },
         Component { id: "c2me-fabric", file: "c2me-fabric-mc1.21.1-0.4.0-alpha.0.30.jar", url: "https://cdn.modrinth.com/data/VSNURh3q/versions/KxcgERSN/c2me-fabric-mc1.21.1-0.4.0-alpha.0.30.jar", sha1: "7ce266eb1d7ff617751ed1f0ebb203662ed641b3", size: 3810456 },
-        Component { id: "pioneers-utility", file: "pioneers-utility-0.8.1-mc1.21.1.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.8.1/pioneers-utility-0.8.1-mc1.21.1.jar", sha1: "5d6beb523d7df10cbadae13ea830b9c18b7ae793", size: 544119 },
+        Component { id: "pioneers-utility", file: "pioneers-utility-0.9.0-mc1.21.1.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.9.0/pioneers-utility-0.9.0-mc1.21.1.jar", sha1: "42cdd3dec4b8c17186af193081b0d22978e941d1", size: 544279 },
         Component { id: "appleskin", file: "appleskin-fabric-mc1.21-3.0.6.jar", url: "https://cdn.modrinth.com/data/EsAfCjCV/versions/b5ZiCjAr/appleskin-fabric-mc1.21-3.0.6.jar", sha1: "97452cfadfde1f8f8c67838643019eabafa58fbb", size: 1082585 },
         Component { id: "account-switcher", file: "IAS-9.0.8+1.21.1-fabric.jar", url: "https://cdn.modrinth.com/data/cudtvDnd/versions/TvdB7Zj5/IAS-9.0.8%2B1.21.1-fabric.jar", sha1: "523f15be49024b0333ddd4ac054dd1551cd79264", size: 314343 },
+        Component { id: "figura", file: "figura-0.1.6+1.21.1-fabric-mc.jar", url: "https://cdn.modrinth.com/data/s9gIPDom/versions/ugF3NunW/figura-0.1.6%2B1.21.1-fabric-mc.jar", sha1: "7b0a9addd1d29781b5c38ab440583488705dc643", size: 2568372 },
     ] },
     Target { mc: "1.21.11", loader: "fabric", components: &[
         Component { id: "fabric-api", file: "fabric-api-0.141.7+1.21.11.jar", url: "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar", sha1: "e5805026aba354802b6117cc69ec483650909a73", size: 2426111 },
@@ -23,10 +24,11 @@ pub const TARGETS: &[Target] = &[
         Component { id: "ferrite-core", file: "ferritecore-8.2.0-fabric.jar", url: "https://cdn.modrinth.com/data/uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar", sha1: "c2e2f5e008f5bc9f401dfad8ca94909917006b65", size: 80138 },
         Component { id: "entityculling", file: "entityculling-fabric-1.12.2-mc1.21.11.jar", url: "https://cdn.modrinth.com/data/NNAgCjsB/versions/bTu42fvx/entityculling-fabric-1.12.2-mc1.21.11.jar", sha1: "6e3ea8f9c8bc14ac91328314f4b270b6cf6927ab", size: 1543912 },
         Component { id: "c2me-fabric", file: "c2me-fabric-mc1.21.11-0.3.6.0.0.jar", url: "https://cdn.modrinth.com/data/VSNURh3q/versions/olrVZpJd/c2me-fabric-mc1.21.11-0.3.6.0.0.jar", sha1: "587f9a3d9e4591e8e1a1c3eda61ed2f7bfa5dc46", size: 4687147 },
-        Component { id: "pioneers-renderer", file: "pioneers-renderer-0.11.0-mc1.21.11.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.11.0/pioneers-renderer-0.11.0-mc1.21.11.jar", sha1: "12efa62c229e7b53cdbe2d083d2fa0cf19ad7c31", size: 308374 },
-        Component { id: "pioneers-utility", file: "pioneers-utility-0.8.1-mc1.21.11.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.8.1/pioneers-utility-0.8.1-mc1.21.11.jar", sha1: "f09c27c3e48b1989dab94ebb7e3da7e4051a5c22", size: 553547 },
+        Component { id: "pioneers-renderer", file: "pioneers-renderer-0.12.0-mc1.21.11.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.12.0/pioneers-renderer-0.12.0-mc1.21.11.jar", sha1: "47b782a62ace17c83821b146d888af4657fd2ee9", size: 360315 },
+        Component { id: "pioneers-utility", file: "pioneers-utility-0.9.0-mc1.21.11.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.9.0/pioneers-utility-0.9.0-mc1.21.11.jar", sha1: "cfd42d68be1aea6f63ad8e9d26ac00f651e7dec6", size: 553707 },
         Component { id: "appleskin", file: "appleskin-fabric-mc1.21.11-3.0.8.jar", url: "https://cdn.modrinth.com/data/EsAfCjCV/versions/59ti1rvg/appleskin-fabric-mc1.21.11-3.0.8.jar", sha1: "441fdbf4e9c34fb61517ceb8e15618950dc4d314", size: 180107 },
         Component { id: "account-switcher", file: "IAS-9.0.8+1.21.11-fabric.jar", url: "https://cdn.modrinth.com/data/cudtvDnd/versions/MwO8YI2m/IAS-9.0.8%2B1.21.11-fabric.jar", sha1: "63353bc5531c6444cf43e76cc26a572bdca7a629", size: 320896 },
+        Component { id: "figura", file: "figura-0.1.6-mc1.21.11.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/figura-0.1.6-mc1.21.11/figura-0.1.6-mc1.21.11.jar", sha1: "7ecaf0231e563d7d03a1e27d1b49d40636383457", size: 2604936 },
     ] },
     Target { mc: "26.4", loader: "fabric", components: &[
         Component { id: "fabric-api", file: "fabric-api-0.169.2+26.4.jar", url: "https://cdn.modrinth.com/data/P7dR8mSH/versions/6dNjdXKe/fabric-api-0.169.2%2B26.4.jar", sha1: "76cd786b058279e8a8d40d1947d6f0adca03e577", size: 1838438 },
@@ -34,7 +36,7 @@ pub const TARGETS: &[Target] = &[
         Component { id: "lithium", file: "lithium-fabric-0.27.0+mc26.4.jar", url: "https://cdn.modrinth.com/data/gvQqBUqZ/versions/TeGISspc/lithium-fabric-0.27.0%2Bmc26.4.jar", sha1: "c7ce10c4aa6da70cfc857972bb7bfa8b6a1c9d11", size: 922379 },
         Component { id: "entityculling", file: "entityculling-fabric-1.12.3-mc26.4.jar", url: "https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar", sha1: "e4125a71ac38e06a85d3bef9e2dc0f18558dbebb", size: 1525850 },
         Component { id: "c2me-fabric", file: "c2me-fabric-mc26.4-0.4.2-alpha.0.159.jar", url: "https://cdn.modrinth.com/data/VSNURh3q/versions/2OBXCS1e/c2me-fabric-mc26.4-0.4.2-alpha.0.159.jar", sha1: "61a0b28c5e10d97d7132c3d527c2757e9ea6a8af", size: 4691705 },
-        Component { id: "pioneers-utility", file: "pioneers-utility-0.8.1-mc26.4.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.8.1/pioneers-utility-0.8.1-mc26.4.jar", sha1: "dd567f2575b0c10f28dfc3cfa8cc933590988e2c", size: 558949 },
+        Component { id: "pioneers-utility", file: "pioneers-utility-0.9.0-mc26.4.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.9.0/pioneers-utility-0.9.0-mc26.4.jar", sha1: "9c7d0ba6f84dd03d82b4e8bd010a368334618343", size: 559114 },
     ] },
     Target { mc: "26.3", loader: "fabric", components: &[
         Component { id: "fabric-api", file: "fabric-api-0.169.0+26.3.jar", url: "https://cdn.modrinth.com/data/P7dR8mSH/versions/nhe4QKNC/fabric-api-0.169.0%2B26.3.jar", sha1: "c44058a55280aea963774abe2861bdb21a22620f", size: 1830910 },
@@ -44,7 +46,7 @@ pub const TARGETS: &[Target] = &[
         Component { id: "ferrite-core", file: "ferritecore-9.0.0-fabric.jar", url: "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar", sha1: "eac76ff0f3753422c61b2c44487d0d195d88d4bc", size: 72677 },
         Component { id: "entityculling", file: "entityculling-fabric-1.12.2-mc26.3.jar", url: "https://cdn.modrinth.com/data/NNAgCjsB/versions/42iHT1ru/entityculling-fabric-1.12.2-mc26.3.jar", sha1: "56c3a85e1e665526861a701e6fcd0d65e922dd11", size: 1522839 },
         Component { id: "c2me-fabric", file: "c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar", url: "https://cdn.modrinth.com/data/VSNURh3q/versions/uJXIGMNg/c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar", sha1: "de15fbe4ca4357271d07771f0d31507702d0ce27", size: 4706917 },
-        Component { id: "pioneers-utility", file: "pioneers-utility-0.8.1-mc26.3.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.8.1/pioneers-utility-0.8.1-mc26.3.jar", sha1: "f3bbbb6bd6d78280cbf5dfaee9308ba215d6ea93", size: 556304 },
+        Component { id: "pioneers-utility", file: "pioneers-utility-0.9.0-mc26.3.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.9.0/pioneers-utility-0.9.0-mc26.3.jar", sha1: "69679de4e07fbd07e49e10659c21e2a7905532d6", size: 556469 },
         Component { id: "appleskin", file: "appleskin-fabric-mc26.3-3.0.10.jar", url: "https://cdn.modrinth.com/data/EsAfCjCV/versions/PHjDtQay/appleskin-fabric-mc26.3-3.0.10.jar", sha1: "3d19e40c5f97186857db98e622c01c2cd0030497", size: 180194 },
         Component { id: "account-switcher", file: "IAS-9.0.8+26.3-fabric.jar", url: "https://cdn.modrinth.com/data/cudtvDnd/versions/oS3Q4s88/IAS-9.0.8%2B26.3-fabric.jar", sha1: "2b5cb93d606f5c4e3597a063e0377fa70970ffb5", size: 323087 },
     ] },
@@ -59,6 +61,7 @@ pub const TARGETS: &[Target] = &[
         Component { id: "pioneers-renderer", file: "pioneers-renderer-0.9.3-mc1.21.1-neoforge.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.3/pioneers-renderer-0.9.3-mc1.21.1-neoforge.jar", sha1: "38249f4ad07d98f528012f69f92e92c7cba486a5", size: 258749 },
         Component { id: "appleskin", file: "appleskin-neoforge-mc1.21-3.0.9.jar", url: "https://cdn.modrinth.com/data/EsAfCjCV/versions/uAKA6Laj/appleskin-neoforge-mc1.21-3.0.9.jar", sha1: "81cf0e668f991f83ac8820c386fbd6c9c3602246", size: 75804 },
         Component { id: "account-switcher", file: "IAS-9.0.8+1.21.1-neoforge.jar", url: "https://cdn.modrinth.com/data/cudtvDnd/versions/7QbPsHq7/IAS-9.0.8%2B1.21.1-neoforge.jar", sha1: "b03a274c6de0ade1343337c493302dcadea6a280", size: 313465 },
+        Component { id: "figura", file: "figura-0.1.6+1.21.1-neoforge-mc.jar", url: "https://cdn.modrinth.com/data/s9gIPDom/versions/AvgeQoZm/figura-0.1.6%2B1.21.1-neoforge-mc.jar", sha1: "8405ee52683307711961db8623201240f240f82e", size: 2253181 },
     ] },
     Target { mc: "1.20.1", loader: "forge", components: &[
         Component { id: "ferrite-core", file: "ferritecore-6.0.1-forge.jar", url: "https://cdn.modrinth.com/data/uXXizFIs/versions/DG5Fn9Sz/ferritecore-6.0.1-forge.jar", sha1: "417fb6ce8f52abf40bd9d0390371790f9576f8ba", size: 123034 },
@@ -68,5 +71,9 @@ pub const TARGETS: &[Target] = &[
         Component { id: "pioneers-renderer", file: "pioneers-renderer-0.9.3-mc1.20.1-forge.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.3/pioneers-renderer-0.9.3-mc1.20.1-forge.jar", sha1: "6f5b54ad928e1f1fc8cdc558eefb470586e77d0d", size: 237076 },
         Component { id: "appleskin", file: "appleskin-forge-mc1.20.1-2.5.1.jar", url: "https://cdn.modrinth.com/data/EsAfCjCV/versions/XdXDExVF/appleskin-forge-mc1.20.1-2.5.1.jar", sha1: "81919356f84eab14258db98924b66c3c38e372b1", size: 47428 },
         Component { id: "account-switcher", file: "IAS-9.0.8+1.20.1-forge.jar", url: "https://cdn.modrinth.com/data/cudtvDnd/versions/abrqjDH5/IAS-9.0.8%2B1.20.1-forge.jar", sha1: "f92e0b00554f5fbf0cc8546976f67e60651f5a65", size: 321450 },
+        Component { id: "figura", file: "figura-0.1.6+1.20.1-forge-mc.jar", url: "https://cdn.modrinth.com/data/s9gIPDom/versions/LXMnmMxn/figura-0.1.6%2B1.20.1-forge-mc.jar", sha1: "72a64c2dbbe2e047d03487ef52ae281047beb1af", size: 2401921 },
+    ] },
+    Target { mc: "b1.7.3", loader: "babric", components: &[
+        Component { id: "pioneers-beta", file: "pioneers-beta-1.0.0-mcb1.7.3.jar", url: "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/beta-1.0.0/pioneers-beta-1.0.0-mcb1.7.3.jar", sha1: "b0c217a4944bb22a2c33b04f4a7302373546b734", size: 896564 },
     ] },
 ];

@@ -296,8 +296,9 @@ impl Launcher {
             let _ = self.store.save(i);
         }
         let v = mc::version::load_resolved(&self.dirs.versions, &version_id)?;
-        if v.java_major() != vanilla.java_major() {
-            java = self.java_for(cancel, i, v.java_major(), rep)?;
+        let major = client::java_needed(i, v.java_major());
+        if major != vanilla.java_major() {
+            java = self.java_for(cancel, i, major, rep)?;
         }
         rep.log(format!("Java: {}", java.display()));
 
@@ -382,7 +383,7 @@ impl Launcher {
         // only for the Java the launcher fetched itself: another one might not know these flags and not start
         if i.java_path.is_empty() && self.config().java_path.is_empty() {
             let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-            args.extend(gc_args(v.java_major(), i.memory_mb, threads, &chosen));
+            args.extend(gc_args(major, i.memory_mb, threads, &chosen));
         }
         args.extend(chosen);
         args.extend(self.add_mods_arg(i));

@@ -54,6 +54,16 @@ Fabric (Loom 1.19.4, Mojang mappings) client mod `pioneers_renderer`, MIT, writt
 - Render scale + FSR 1.0 (`post/Upscaler`, shaders `fsr_easu/fsr_rcas`, `NOTICE-FSR.txt`) and frame reprojection (`post/TemporalFrames`, rotation only) exist in all four builds; hooks: `MinecraftMixin` (main target redirect), `RenderTargetMixin` (own viewport: 1.21.1's `renderLevel` clears `entityTarget`, which leaves a window-sized viewport), `GameRendererMixin`, `LevelRendererMixin`. `renderer-forge1201` has its own `dev/AutoTest` copy: add new steps there by hand.
 - Edit gotcha: the copied color/*.java files have mixed CRLF/LF; normalise line endings before multi-line string replaces (single-line ones silently pass, multi-line ones silently do nothing without an assert).
 
+## Beta 1.7.3 and Figura
+- `beta-1.7.3/` in the mods repo is a one-off Babric backport (client, renderer, Figura-style avatar loader), built with
+  Java 21 and released as `beta-<ver>`. It is frozen: it does not follow releases of the modern mods.
+- The list names its build under loader `babric` so that older launchers ignore it; `client::listed_loader` maps b1.7.3 +
+  Fabric to it, and `client::java_needed` raises that instance to Java 21.
+- The Minecraft Launcher hand-off gives Babric one self-contained version (`official::babric_version`): inheriting from
+  b1.7.3 would leave the game's old libraries beside Babric's.
+- Figura: official Modrinth builds where they exist; on 1.21.11 an unofficial build of FiguraMC/Figura's 1.21.11 branch
+  (release `figura-<ver>-mc1.21.11`, PolyForm Noncommercial: ship the licence and our patch with it).
+
 ## Utility mod and sync server (same mods repo)
 - `utility/core/` is shared Java (menus, HUD, sync); adapters in `utility/` (1.21.1), `utility-1.21.11/`, `utility-26.3/`, `utility-26.4/`. A change to the `Game` or `Canvas` interface needs all four. Core key codes are GLFW's; the 26.x adapters translate from SDL's.
 - Tests: `./gradlew runClient -Pautotest=autotest/<script>.txt` (the newer ports use `../utility/autotest/<script>.txt`). `sync-server/` (Cloudflare Worker): `node --test`; its limits must match `Sync.java`.
